@@ -13,13 +13,13 @@ Pharmacy Tutor is an AI-powered patient simulator for Australian pharmacy studen
 - **Evaluation:** Checklist-based (objective, binary) for history-taking and recommendations. LLM-assessed (subjective) for communication quality. Checklist evaluation is the trusted signal; LLM communication scores are indicative only.
 - **No RAG for MVP:** All clinical information is embedded directly in scenario templates. RAG (AMH/eTG integration) deferred until template-embedded knowledge becomes insufficient.
 
-## Tech Stack (Planned)
+## Tech Stack
 
-- **Backend:** Python, FastAPI (async)
-- **Frontend:** Next.js (React)
-- **Database:** PostgreSQL (keep minimal for MVP — users + sessions)
-- **LLM Provider:** TBD (needs comparative evaluation across Claude, GPT-4o, Gemini)
-- **Deployment:** TBD
+- **Backend:** Python 3.12, FastAPI (async)
+- **Frontend:** React 18 + Vite + Tailwind CSS (lightweight SPA — Next.js dropped as unnecessary for a chat UI with no SSR/SEO needs)
+- **Database:** SQLite for MVP (zero config, sufficient for beta scale). Migrate to PostgreSQL when needed.
+- **LLM Provider:** Anthropic Claude (claude-sonnet-4-20250514). Selected for strong instruction-following and character maintenance. Formal comparison with GPT-4o/Gemini deferred to post-MVP — informal testing showed Claude was the strongest fit for patient roleplay.
+- **Deployment:** VPS (e.g. Hetzner, DigitalOcean) with Docker + Caddy reverse proxy
 
 ## Project Structure
 

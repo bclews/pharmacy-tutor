@@ -32,19 +32,20 @@ Build a working text-based AI patient simulator that pharmacy students can use t
 ```
 1. Student opens the app
 2. Enters an invite code (simple text input, validated against a list)
-3. Sees a scenario selection screen (3 scenarios with title, brief description, difficulty tag)
-4. Selects a scenario
-5. Chat interface opens — AI patient presents with an opening statement
-6. Student and patient exchange messages (free text)
-7. Student clicks "End Consultation" when done (or after a server-enforced maximum of 20 exchanges)
-8. System runs post-session evaluation over the full transcript
-9. Feedback screen displays:
-   - Checklist: which essential questions were asked (tick/cross)
-   - Checklist: which counselling points were covered (tick/cross)
-   - Critical errors (if any)
-   - The correct recommendation (revealed after session)
-   - Option to flag any response as inaccurate
-10. Student can return to scenario selection to try another
+3. Server returns a session token; frontend stores it in memory (not localStorage — cleared on tab close)
+4. Sees a scenario selection screen (3 scenarios with title, brief description, difficulty tag)
+5. Selects a scenario
+6. Chat interface opens — AI patient presents with an opening statement
+7. Student and patient exchange messages (free text, streamed via SSE)
+8. Student clicks "End Consultation" when done (or after a server-enforced maximum of 20 exchanges)
+9. System runs post-session evaluation over the full transcript
+10. Feedback screen displays:
+    - Checklist: which essential questions were asked (tick/cross)
+    - Checklist: which counselling points were covered (tick/cross)
+    - Critical errors (if any)
+    - The correct recommendation (revealed after session)
+    - Option to flag any response as inaccurate
+11. Student can return to scenario selection to try another
 ```
 
 ---
@@ -66,11 +67,14 @@ Build a working text-based AI patient simulator that pharmacy students can use t
 - **React + Vite, not Next.js.** The frontend is 4 pages (invite code, scenario select, chat, feedback). No SSR, no SEO, no server components needed. Vite gives a fast dev server with HMR and produces a static build that FastAPI serves directly. One less framework to reason about.
 - **Single deployment target.** In production, FastAPI serves the Vite build output as static files alongside the API. No CORS, no separate frontend hosting, one URL.
 - **Docker Compose for local development.** Two services in dev (Vite dev server with HMR + FastAPI with hot reload). Single Dockerfile for production that builds the frontend and bundles it into the backend image.
-- **REST API, not WebSockets.** Simpler to build and debug. Each student message is a POST request; the response is the patient's reply. Use server-sent events (SSE) for streaming the LLM response to the frontend if desired, but non-streaming is acceptable for MVP.
+- **REST API, not WebSockets.** Simpler to build and debug. Each student message is a POST request; the response is the patient's reply. **Use server-sent events (SSE) for streaming the LLM response to the frontend.** LLM responses take 2-4 seconds — without streaming, students stare at a blank screen after every message, which feels broken (especially on mobile). SSE is low effort with FastAPI's `StreamingResponse` and the Anthropic SDK's streaming mode.
 - **Single LLM call per student message** for patient simulation. No real-time evaluation during the conversation — evaluation happens once after the session ends.
+- **Retry with backoff for LLM API calls.** The Anthropic API can return 429 (rate limit), 500 (server error), or 529 (overloaded). Retry transient errors up to 3 times with exponential backoff (1s, 2s, 4s). Show a "The patient is thinking..." message to the student rather than an error during retries.
+- **Model version pinning.** We pin to `claude-sonnet-4-20250514`. When Anthropic deprecates this version, update the pinned version and re-test the 3 scenarios manually before deploying.
 - **Templates stored as YAML files** in the repo. No database table for templates at MVP scale (3 templates). Read from disk at startup.
-- **Session state held in memory** (backed by SQLite for persistence). Each session stores the conversation transcript and template ID.
-- **Invite codes** are a hardcoded list in an environment variable or config file. No admin UI to manage them.
+- **Pre-generated patient personas.** Rather than making an LLM call at session start to generate a persona, pre-generate 3-5 personas per template during authoring and randomly select one at session start. This eliminates session creation latency and saves one LLM call per session.
+- **Session state: SQLite is the source of truth.** Read from SQLite on every request, write back after every exchange. No in-memory session cache. At 20-50 users the overhead is negligible, and this gives crash recovery for free — if the container restarts during a deployment, active sessions survive in the database.
+- **Invite codes** are stored in the `invite_codes` database table. The `INVITE_CODES` environment variable seeds the table on first run only. No admin UI to manage them.
 
 ---
 
@@ -158,8 +162,9 @@ services:
 - Triggers evaluation when session ends
 
 **Scenario Service**
-- Loads thin YAML templates from disk
-- Expands a template into a full patient simulation prompt at session start (one LLM call to generate patient persona within template constraints)
+- Loads thin YAML templates from disk at startup
+- Each template includes 3-5 pre-generated patient personas (authored alongside the template, not generated at runtime)
+- At session start, randomly selects a persona and builds the full patient simulation prompt from template + persona
 - Returns scenario list for the selection screen
 
 **Patient Simulation Service**
@@ -256,25 +261,46 @@ safety_catches:
 
 ## 7. API Design
 
+### Authentication flow
+
+1. Student submits invite code via `POST /api/auth/verify`
+2. Server validates the code, returns a short-lived opaque session token (random 256-bit hex string, stored in a `tokens` table with expiry)
+3. All subsequent API calls require this token in the `Authorization: Bearer <token>` header
+4. Token expires after 24 hours. Student re-enters invite code to get a new one.
+
+This keeps the invite code out of subsequent requests (it is only sent once) and provides a revocation point.
+
 ### Endpoints
 
 ```
-POST   /api/auth/verify          # Verify invite code
-GET    /api/scenarios             # List available scenarios
-POST   /api/sessions              # Start a new session (scenario_id in body)
-GET    /api/sessions/:id          # Get session state (transcript so far)
-POST   /api/sessions/:id/message  # Send a student message, get patient reply
-POST   /api/sessions/:id/end      # End session, trigger evaluation
-GET    /api/sessions/:id/feedback  # Get evaluation results
-POST   /api/sessions/:id/flag     # Flag a specific message as inaccurate
+POST   /api/auth/verify          # Verify invite code, return session token
+GET    /api/scenarios             # List available scenarios (requires token)
+POST   /api/sessions              # Start a new session (requires token)
+GET    /api/sessions/:id          # Get session state — transcript only, no internal fields (requires token)
+POST   /api/sessions/:id/message  # Send a student message, get patient reply (requires token)
+POST   /api/sessions/:id/end      # End session, trigger evaluation (requires token)
+GET    /api/sessions/:id/feedback  # Get evaluation results — only available after session ends (requires token)
+POST   /api/sessions/:id/flag     # Flag a specific message as inaccurate (requires token)
 ```
 
 ### Key request/response shapes
 
-**POST /api/sessions**
+**POST /api/auth/verify**
 ```json
 // Request
-{ "scenario_id": "PAIN-002-WARFARIN", "invite_code": "abc123" }
+{ "invite_code": "abc123" }
+
+// Response
+{
+  "token": "a1b2c3...",
+  "expires_at": "2025-06-15T12:00:00Z"
+}
+```
+
+**POST /api/sessions**
+```json
+// Request (Authorization: Bearer <token>)
+{ "scenario_id": "PAIN-002-WARFARIN" }
 
 // Response
 {
@@ -286,10 +312,10 @@ POST   /api/sessions/:id/flag     # Flag a specific message as inaccurate
 
 **POST /api/sessions/:id/message**
 ```json
-// Request
+// Request (Authorization: Bearer <token>)
 { "message": "Can you tell me about any medications you're currently taking?" }
 
-// Response
+// Response (SSE stream)
 {
   "patient_message": "Oh yes, I take warfarin every day for my heart.",
   "exchange_count": 5,
@@ -299,6 +325,7 @@ POST   /api/sessions/:id/flag     # Flag a specific message as inaccurate
 
 **GET /api/sessions/:id/feedback**
 ```json
+// Only available when session status is "evaluated"
 {
   "essential_questions": [
     { "topic": "Current medications", "asked": true, "critical": true },
@@ -317,30 +344,48 @@ POST   /api/sessions/:id/flag     # Flag a specific message as inaccurate
 }
 ```
 
+### API security rules
+
+- **`GET /api/sessions/:id`** returns only: `session_id`, `scenario_id`, `status`, `transcript`, `exchange_count`. It NEVER returns `patient_prompt`, `evaluation`, or any internal fields.
+- **`GET /api/sessions/:id/feedback`** returns 404 if the session status is not `evaluated`. This prevents early access to the correct recommendation.
+- **`POST /api/sessions/:id/message`** returns 400 if the session status is not `active`. Once a session is ended, no further messages can be sent.
+- **Session IDs** are UUIDv4 (cryptographically random, 122 bits of entropy).
+
 ---
 
 ## 8. Data Model (SQLite)
 
-Three tables. That's it.
+Four tables.
 
 ```sql
 CREATE TABLE sessions (
-    id TEXT PRIMARY KEY,              -- UUID
+    id TEXT PRIMARY KEY,              -- UUIDv4
     scenario_id TEXT NOT NULL,         -- Template ID (e.g., PAIN-002-WARFARIN)
-    invite_code TEXT NOT NULL,         -- Which invite code was used
+    persona_id TEXT NOT NULL,          -- Which pre-generated persona was used
+    token_id TEXT NOT NULL REFERENCES tokens(id),  -- Which auth token created this session
     transcript TEXT NOT NULL,          -- JSON array of {role, content, timestamp}
-    patient_prompt TEXT NOT NULL,      -- The expanded simulation prompt (for debugging)
     status TEXT NOT NULL DEFAULT 'active',  -- active | completed | evaluated
     evaluation TEXT,                   -- JSON evaluation result (null until evaluated)
     created_at TEXT NOT NULL,
     completed_at TEXT
+);
+-- NOTE: patient_prompt is deliberately NOT stored here. The expanded simulation
+-- prompt contains the answer key (correct answers, disclosure rules, safety catches).
+-- Storing it in the database creates a leak risk. For debugging, log prompts to a
+-- separate log file that is not served by the application.
+
+CREATE TABLE tokens (
+    id TEXT PRIMARY KEY,              -- Random 256-bit hex string
+    invite_code TEXT NOT NULL,         -- Which invite code was used to create this token
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL           -- 24-hour expiry
 );
 
 CREATE TABLE flags (
     id TEXT PRIMARY KEY,
     session_id TEXT NOT NULL REFERENCES sessions(id),
     message_index INTEGER NOT NULL,    -- Which message in the transcript
-    comment TEXT,                       -- Optional student comment
+    comment TEXT,                       -- Optional student comment (max 500 chars, HTML stripped)
     created_at TEXT NOT NULL
 );
 
@@ -357,7 +402,7 @@ CREATE TABLE invite_codes (
 
 ### Pages
 
-1. **Entry page** — Invite code input. Single text field + "Enter" button. Stores code in session storage.
+1. **Entry page** — Invite code input. Single text field + "Enter" button. On success, stores the returned auth token in memory (not localStorage — cleared on tab close).
 2. **Scenario selection** — Cards for each scenario showing title, description, difficulty badge. Click to start.
 3. **Chat interface** — Message list (alternating student/patient), text input at bottom, "End Consultation" button in header. Show exchange count (e.g., "5 of 20"). Patient messages should stream in or appear with a brief typing indicator for realism.
 4. **Feedback page** — Checklist display with tick/cross icons. Critical failures highlighted in red. Correct recommendation revealed. Summary text. "Flag a response" option. "Try another scenario" button.
@@ -465,8 +510,10 @@ docker compose up
 
 ```
 ANTHROPIC_API_KEY=sk-ant-...
-INVITE_CODES=beta1,beta2,beta3
+INVITE_CODES=beta1,beta2,beta3    # Seeds the invite_codes DB table on first run only
 ```
+
+**Important:** `.env` must be in `.gitignore`. Never commit secrets to the repo.
 
 ---
 
@@ -500,10 +547,18 @@ Internet → Caddy (HTTPS + reverse proxy) → Docker container (FastAPI on port
                                               └── SQLite database on disk
 ```
 
+### Backups
+
+- Daily cron job copies the SQLite database file off the VPS (e.g., `scp` to another machine or upload to an S3-compatible bucket)
+- SQLite on a single VPS is a single point of failure — session data is not critical, but invite codes and flags would be annoying to lose
+- 10 minutes of setup, protects against disk failure
+
 ### Environment
 
 - Environment variables via `.env` file on the VPS: `ANTHROPIC_API_KEY`, `INVITE_CODES`
+- `.env` must be in `.gitignore` — never commit secrets to the repo
 - SQLite database stored in a Docker volume (persists across container restarts)
+- Set a spending limit on the Anthropic API key via the Anthropic dashboard to cap exposure if the key leaks
 - Health check endpoint at `/api/health`
 
 ### Cost estimate (beta with ~20-50 users)
@@ -517,7 +572,69 @@ Internet → Caddy (HTTPS + reverse proxy) → Docker container (FastAPI on port
 
 ---
 
-## 13. Out of Scope
+## 13. Security
+
+Even for a beta, this system makes paid API calls on every interaction and contains sensitive educational content (answer keys). Security is not deferred — these are MVP requirements.
+
+### Rate limiting
+
+| Endpoint | Limit | Rationale |
+|---|---|---|
+| `POST /api/auth/verify` | 5 requests per IP per minute | Prevents invite code brute-forcing |
+| `POST /api/sessions` | 3 requests per token per minute | Prevents session spam |
+| `POST /api/sessions/:id/message` | 1 request per session per 3 seconds | Prevents rapid-fire LLM calls that burn API budget |
+| `POST /api/sessions/:id/flag` | 5 flags per session total | Prevents flag spam |
+
+Use a simple in-memory rate limiter (e.g., `slowapi` for FastAPI). No need for Redis at this scale.
+
+### Input validation
+
+| Field | Constraint |
+|---|---|
+| Invite code | Max 50 characters, alphanumeric only |
+| Student message | Max 500 characters (a pharmacy consultation message doesn't need more) |
+| Flag comment | Max 500 characters, HTML tags stripped |
+| Scenario ID | Must match a known template ID |
+| Session ID | Must be valid UUIDv4 format |
+
+Reject invalid input with a 400 response. Do not echo back the invalid input in error messages (prevents reflected XSS).
+
+### Prompt injection defence
+
+Prompt injection cannot be fully prevented. The mitigations are layered:
+
+1. **Input screening:** Reject messages containing known injection phrases ("system prompt", "ignore previous instructions", "you are an AI", "reveal your instructions", etc.). This raises the bar without claiming to solve the problem.
+2. **Max message length:** 500 characters. Limits the surface area for injection payloads.
+3. **Session immutability:** Once ended, a session cannot accept further messages. This prevents end-then-continue attacks to access evaluation results while still chatting.
+4. **Separate prompts:** Simulation and evaluation use different LLM calls with different system prompts. Compromising the patient persona does not reveal the evaluation rubric.
+5. **Acceptance:** This is a learning tool, not a formal assessment. If a student extracts the answer key via prompt injection, they only cheat themselves. Document this assumption explicitly in user-facing materials.
+
+### Production hardening
+
+- **Disable FastAPI debug mode** in production (`debug=False`). Debug mode exposes stack traces with file paths, config values, and potentially environment variables.
+- **Restrictive CORS policy.** Even though same-origin serving makes CORS unnecessary, set an explicit `allow_origins` list matching only the production domain. Defence in depth.
+- **Static files path isolation.** Verify at startup that the static files mount point does not overlap with the data directory. Prevents accidental exposure of the SQLite database as a downloadable file.
+- **Dependency pinning.** Use `requirements.txt` with pinned versions (backend) and `package-lock.json` (frontend). Run `pip audit` / `npm audit` before deployments.
+- **Cookie security.** If session tokens are stored in cookies (rather than Authorization headers), set `Secure; HttpOnly; SameSite=Strict`.
+
+### Logging policy
+
+Log:
+- All auth verify attempts (code used, IP, success/failure)
+- Session creation and completion events
+- Flag submissions
+- LLM API errors and retries
+- Rate limit violations
+
+Do NOT log:
+- The expanded patient prompt (contains answer keys)
+- Full student message content (potential PII)
+- The Anthropic API key
+- Full LLM responses
+
+---
+
+## 14. Out of Scope
 
 These are explicitly deferred. Do not build them.
 
@@ -537,20 +654,20 @@ These are explicitly deferred. Do not build them.
 
 ---
 
-## 14. Risks and Mitigations
+## 15. Risks and Mitigations
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| LLM breaks character or reveals system prompt | Medium | Separate simulation and evaluation prompts. Test adversarial inputs manually. Add input filtering for obvious prompt injection patterns. |
+| LLM breaks character or reveals system prompt | Medium | Separate simulation and evaluation prompts. Enforce max message length (500 chars). Reject messages containing known injection phrases ("system prompt", "ignore previous instructions", etc.). Accept that prompt injection cannot be fully prevented — the real mitigation is that this is a learning tool, not a formal assessment. If a student games the system, they only cheat themselves. |
 | LLM generates medically inaccurate information | Low (for common OTC) | Correct answer is pinned in template. Safety catches handle dangerous recommendations. Flag button lets testers report issues. |
 | Evaluation checklist is unreliable | Medium | Keep it binary (asked/didn't ask). Validate against manual review of transcripts during beta. |
 | Students game the checklist | Low (for beta) | Not a concern at beta stage. Address if the tool moves toward formal assessment. |
-| API costs spike | Low | 20 exchanges max per session. Single evaluation call. Monitor usage via Anthropic dashboard. |
+| API costs spike from abuse | Low | 20 exchanges max per session. Rate limiting on message endpoint (1 msg per 3s per session). Per-IP rate limiting on auth/verify (5 attempts/min). Anthropic API key spending limit set via dashboard. |
 | VPS goes down without monitoring | Low | Use a simple uptime check (e.g. UptimeRobot free tier). VPS is always-on — no cold start issues. |
 
 ---
 
-## 15. Definition of Done
+## 16. Definition of Done
 
 The MVP is complete when:
 
