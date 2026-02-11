@@ -1,3 +1,5 @@
+> **Note:** This document is superseded by [`documentation/mvp_requirements.md`](../mvp_requirements.md) and [`documentation/implementation_plan.md`](../implementation_plan.md). It is retained as a historical record of early brainstorming. The tech stack, timeline, and deployment strategy described below were revised during the review and planning process.
+
 Let's cut through the complexity and map out a clean, three-phase plan. We will focus on getting a secure, functional **Minimum Viable Product (MVP)** launched first to validate the concept and the market.
 
 ## 🗺️ Pharmacy Tutor MVP & Roadmap

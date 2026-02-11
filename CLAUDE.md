@@ -25,8 +25,10 @@ Pharmacy Tutor is an AI-powered patient simulator for Australian pharmacy studen
 
 ```
 documentation/
-  ideation/     # 11 files — original brainstorming and design (from LLM conversations)
-  review/       # 8 files — systematic critical review of ideation material
+  ideation/             # 10 files — original brainstorming and design (from LLM conversations)
+  review/               # 9 files — systematic critical review of ideation material
+  mvp_requirements.md   # Authoritative MVP specification (tech stack, API, data model, security)
+  implementation_plan.md # Ordered build plan with acceptance criteria for each step
 ```
 
 ## Domain Context
