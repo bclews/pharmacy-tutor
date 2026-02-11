@@ -54,14 +54,18 @@ Build a working text-based AI patient simulator that pharmacy students can use t
 | Component | Choice | Rationale |
 |---|---|---|
 | **Backend** | Python 3.12 + FastAPI | Async, good LLM library support, team already planned for it |
-| **Frontend** | Next.js 14 (App Router) + Tailwind CSS | Fast to build a polished chat UI, good defaults |
+| **Frontend** | React 18 + Vite + Tailwind CSS | Lightweight SPA — no SSR/SSG complexity for a chat UI. Vite gives fast HMR in dev. |
 | **Database** | SQLite | Zero config, no separate service, sufficient for beta. Migrate to PostgreSQL when needed |
 | **LLM** | Anthropic Claude (claude-sonnet-4-20250514) | Strong instruction-following, good at maintaining character, good safety properties |
-| **Deployment** | Vercel (frontend) + Fly.io (backend) | Free/cheap tiers, minimal ops burden |
+| **Local dev** | Docker Compose | One command (`docker compose up`) to run the full stack locally |
+| **Production deploy** | Fly.io (single service) | FastAPI serves both the API and the built frontend static files. One deploy target. |
 | **Monorepo** | Single repo, `frontend/` and `backend/` directories | Simple, one repo to manage |
 
 ### Key technical decisions
 
+- **React + Vite, not Next.js.** The frontend is 4 pages (invite code, scenario select, chat, feedback). No SSR, no SEO, no server components needed. Vite gives a fast dev server with HMR and produces a static build that FastAPI serves directly. One less framework to reason about.
+- **Single deployment target.** In production, FastAPI serves the Vite build output as static files alongside the API. No CORS, no separate frontend hosting, one URL.
+- **Docker Compose for local development.** Two services in dev (Vite dev server with HMR + FastAPI with hot reload). Single Dockerfile for production that builds the frontend and bundles it into the backend image.
 - **REST API, not WebSockets.** Simpler to build and debug. Each student message is a POST request; the response is the patient's reply. Use server-sent events (SSE) for streaming the LLM response to the frontend if desired, but non-streaming is acceptable for MVP.
 - **Single LLM call per student message** for patient simulation. No real-time evaluation during the conversation — evaluation happens once after the session ends.
 - **Templates stored as YAML files** in the repo. No database table for templates at MVP scale (3 templates). Read from disk at startup.
@@ -73,41 +77,77 @@ Build a working text-based AI patient simulator that pharmacy students can use t
 ## 5. Architecture
 
 ```
-┌─────────────────────────────────────┐
-│           Next.js Frontend          │
-│  (scenario select, chat UI, feedback) │
-└──────────────┬──────────────────────┘
-               │ REST / SSE
-┌──────────────▼──────────────────────┐
-│          FastAPI Backend            │
-│                                     │
-│  ┌───────────┐  ┌────────────────┐  │
-│  │  Session   │  │   Scenario     │  │
-│  │  Manager   │  │   Service      │  │
-│  └─────┬─────┘  └───────┬────────┘  │
-│        │                │           │
-│  ┌─────▼────────────────▼────────┐  │
-│  │    Patient Simulation Service  │  │
-│  │    (LLM prompt + template)     │  │
-│  └─────────────┬─────────────────┘  │
-│                │                    │
-│  ┌─────────────▼─────────────────┐  │
-│  │    Evaluation Service          │  │
-│  │    (post-session checklist)    │  │
-│  └───────────────────────────────┘  │
-│                                     │
-│  ┌───────────────────────────────┐  │
-│  │    SQLite (sessions, flags)    │  │
-│  └───────────────────────────────┘  │
-│                                     │
-│  ┌───────────────────────────────┐  │
-│  │    YAML Templates (on disk)    │  │
-│  └───────────────────────────────┘  │
-└─────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│              FastAPI Application              │
+│                                              │
+│  ┌────────────────────────────────────────┐  │
+│  │  Static Files (Vite build output)      │  │
+│  │  (scenario select, chat UI, feedback)  │  │
+│  └────────────────────────────────────────┘  │
+│                                              │
+│  ┌───────────┐  ┌────────────────┐           │
+│  │  Session   │  │   Scenario     │           │
+│  │  Manager   │  │   Service      │           │
+│  └─────┬─────┘  └───────┬────────┘           │
+│        │                │                    │
+│  ┌─────▼────────────────▼────────┐           │
+│  │    Patient Simulation Service  │           │
+│  │    (LLM prompt + template)     │           │
+│  └─────────────┬─────────────────┘           │
+│                │                             │
+│  ┌─────────────▼─────────────────┐           │
+│  │    Evaluation Service          │           │
+│  │    (post-session checklist)    │           │
+│  └───────────────────────────────┘           │
+│                                              │
+│  ┌───────────────────────────────┐           │
+│  │    SQLite (sessions, flags)    │           │
+│  └───────────────────────────────┘           │
+│                                              │
+│  ┌───────────────────────────────┐           │
+│  │    YAML Templates (on disk)    │           │
+│  └───────────────────────────────┘           │
+└──────────────────────────────────────────────┘
                │
                ▼
        Anthropic Claude API
 ```
+
+### Docker Compose setup
+
+**Development** (`docker compose up`):
+
+```yaml
+services:
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    volumes:
+      - ./backend:/app          # Hot reload via uvicorn --reload
+      - ./data:/data            # SQLite database persists here
+      - ./templates:/templates  # YAML scenario templates
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+
+  frontend:
+    build: ./frontend
+    ports: ["5173:5173"]
+    volumes:
+      - ./frontend:/app         # HMR via Vite dev server
+      - /app/node_modules       # Prevent overwriting container's node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+```
+
+- Frontend dev server proxies `/api` requests to the backend container
+- Both services hot-reload on file changes
+- SQLite database and templates are volume-mounted for persistence
+
+**Production** (single Dockerfile):
+
+- Multi-stage build: Node stage builds the Vite frontend, Python stage copies the static output and runs FastAPI
+- FastAPI serves the built frontend at `/` and the API at `/api`
+- One container, one port, one deploy
 
 ### Backend services
 
@@ -328,6 +368,7 @@ CREATE TABLE invite_codes (
 - Clean, professional appearance (this will be shown to university educators)
 - No complex state management library — React state + context is sufficient
 - Accessible (semantic HTML, keyboard navigation, sufficient contrast)
+- React Router for client-side routing (4 routes — no server-side routing needed)
 
 ---
 
@@ -403,34 +444,52 @@ Rules:
 
 ---
 
-## 11. Deployment
+## 11. Local Development
 
-### Backend (Fly.io)
+```bash
+# Clone the repo
+git clone <repo-url> && cd pharmacy-tutor
 
-- Single instance (no scaling needed for beta)
+# Copy env file and add your Anthropic API key
+cp .env.example .env
+
+# Start everything
+docker compose up
+```
+
+- Frontend: `http://localhost:5173` (Vite dev server with HMR)
+- Backend API: `http://localhost:8000/api` (FastAPI with auto-reload)
+- No Python/Node version management needed — Docker handles it
+
+### .env.example
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+INVITE_CODES=beta1,beta2,beta3
+```
+
+---
+
+## 12. Production Deployment (Fly.io)
+
+- Single Fly.io instance running the production Docker image
+- Multi-stage build: frontend built at image build time, served as static files by FastAPI
 - SQLite database stored on a Fly volume (persistent storage)
-- Environment variables: `ANTHROPIC_API_KEY`, `INVITE_CODES` (comma-separated list)
+- Environment variables: `ANTHROPIC_API_KEY`, `INVITE_CODES`
 - Health check endpoint at `/api/health`
-
-### Frontend (Vercel)
-
-- Standard Next.js deployment
-- Environment variable: `NEXT_PUBLIC_API_URL` pointing to Fly.io backend
-- No server-side rendering needed — static export or client-side rendering is fine
 
 ### Cost estimate (beta with ~20-50 users)
 
 | Item | Estimated monthly cost |
 |---|---|
-| Fly.io (shared-cpu-1x, 256MB) | $0-5 |
-| Vercel (free tier) | $0 |
+| Fly.io (shared-cpu-1x, 256MB + 1GB volume) | $0-5 |
 | Anthropic API (~200 sessions/month) | $30-60 |
 | Domain name | $12/year |
 | **Total** | **~$35-65/month** |
 
 ---
 
-## 12. Out of Scope
+## 13. Out of Scope
 
 These are explicitly deferred. Do not build them.
 
@@ -450,7 +509,7 @@ These are explicitly deferred. Do not build them.
 
 ---
 
-## 13. Risks and Mitigations
+## 14. Risks and Mitigations
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
@@ -459,21 +518,22 @@ These are explicitly deferred. Do not build them.
 | Evaluation checklist is unreliable | Medium | Keep it binary (asked/didn't ask). Validate against manual review of transcripts during beta. |
 | Students game the checklist | Low (for beta) | Not a concern at beta stage. Address if the tool moves toward formal assessment. |
 | API costs spike | Low | 20 exchanges max per session. Single evaluation call. Monitor usage via Anthropic dashboard. |
-| Fly.io cold starts cause slow first response | Medium | Use Fly.io's `min_machines_running = 1` to keep one instance warm. |
+| Fly.io cold starts cause slow first response | Medium | Use Fly.io's `min_machines_running = 1` to keep one instance warm. Accept ~2s cold start for a beta. |
 
 ---
 
-## 14. Definition of Done
+## 15. Definition of Done
 
 The MVP is complete when:
 
-1. A user can enter an invite code and access the app
-2. Three scenarios are available and selectable
-3. The AI patient maintains character, follows disclosure rules, and triggers safety catches
-4. Sessions end after student clicks "End Consultation" or hits 20 exchanges
-5. Post-session feedback displays a checklist with tick/cross for each item
-6. Critical failures are clearly flagged
-7. The correct recommendation is revealed after the session
-8. The flag button works and stores flags in the database
-9. The app is deployed and accessible via a public URL
-10. The app works on mobile browsers
+1. `docker compose up` starts the full stack locally with no additional setup beyond an API key
+2. A user can enter an invite code and access the app
+3. Three scenarios are available and selectable
+4. The AI patient maintains character, follows disclosure rules, and triggers safety catches
+5. Sessions end after student clicks "End Consultation" or hits 20 exchanges
+6. Post-session feedback displays a checklist with tick/cross for each item
+7. Critical failures are clearly flagged
+8. The correct recommendation is revealed after the session
+9. The flag button works and stores flags in the database
+10. The app is deployed and accessible via a public URL
+11. The app works on mobile browsers
