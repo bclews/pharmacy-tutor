@@ -58,7 +58,7 @@ Build a working text-based AI patient simulator that pharmacy students can use t
 | **Database** | SQLite | Zero config, no separate service, sufficient for beta. Migrate to PostgreSQL when needed |
 | **LLM** | Anthropic Claude (claude-sonnet-4-20250514) | Strong instruction-following, good at maintaining character, good safety properties |
 | **Local dev** | Docker Compose | One command (`docker compose up`) to run the full stack locally |
-| **Production deploy** | Fly.io (single service) | FastAPI serves both the API and the built frontend static files. One deploy target. |
+| **Production deploy** | VPS (e.g. Hetzner, DigitalOcean) | Full SSH access, simple Docker deployment, SQLite just works on disk. Same image as local dev. |
 | **Monorepo** | Single repo, `frontend/` and `backend/` directories | Simple, one repo to manage |
 
 ### Key technical decisions
@@ -470,19 +470,47 @@ INVITE_CODES=beta1,beta2,beta3
 
 ---
 
-## 12. Production Deployment (Fly.io)
+## 12. Production Deployment (VPS)
 
-- Single Fly.io instance running the production Docker image
-- Multi-stage build: frontend built at image build time, served as static files by FastAPI
-- SQLite database stored on a Fly volume (persistent storage)
-- Environment variables: `ANTHROPIC_API_KEY`, `INVITE_CODES`
+A single cheap VPS running the same Docker image you develop with locally.
+
+### Server setup (one-time)
+
+- Provision a small VPS (e.g. Hetzner CX22: 2 vCPU, 4GB RAM, ~$4/month)
+- Install Docker
+- Set up Caddy as a reverse proxy (automatic HTTPS via Let's Encrypt)
+- Pull and run the production Docker image
+
+### Deployment flow
+
+```
+1. Build the production Docker image (multi-stage: Vite build → FastAPI)
+2. Push to a container registry (GitHub Container Registry, free for public repos)
+3. SSH into the VPS, pull the new image, restart the container
+```
+
+This can be automated later with a simple GitHub Action, but manual deploy is fine for beta.
+
+### Production architecture
+
+```
+Internet → Caddy (HTTPS + reverse proxy) → Docker container (FastAPI on port 8000)
+                                              ├── API at /api
+                                              ├── Static frontend at /
+                                              └── SQLite database on disk
+```
+
+### Environment
+
+- Environment variables via `.env` file on the VPS: `ANTHROPIC_API_KEY`, `INVITE_CODES`
+- SQLite database stored in a Docker volume (persists across container restarts)
 - Health check endpoint at `/api/health`
 
 ### Cost estimate (beta with ~20-50 users)
 
 | Item | Estimated monthly cost |
 |---|---|
-| Fly.io (shared-cpu-1x, 256MB + 1GB volume) | $0-5 |
+| VPS (Hetzner CX22 or DigitalOcean basic) | $4-6 |
 | Anthropic API (~200 sessions/month) | $30-60 |
 | Domain name | $12/year |
 | **Total** | **~$35-65/month** |
@@ -518,7 +546,7 @@ These are explicitly deferred. Do not build them.
 | Evaluation checklist is unreliable | Medium | Keep it binary (asked/didn't ask). Validate against manual review of transcripts during beta. |
 | Students game the checklist | Low (for beta) | Not a concern at beta stage. Address if the tool moves toward formal assessment. |
 | API costs spike | Low | 20 exchanges max per session. Single evaluation call. Monitor usage via Anthropic dashboard. |
-| Fly.io cold starts cause slow first response | Medium | Use Fly.io's `min_machines_running = 1` to keep one instance warm. Accept ~2s cold start for a beta. |
+| VPS goes down without monitoring | Low | Use a simple uptime check (e.g. UptimeRobot free tier). VPS is always-on — no cold start issues. |
 
 ---
 
