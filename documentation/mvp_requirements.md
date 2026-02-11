@@ -1,0 +1,479 @@
+# MVP Requirements: Pharmacy Tutor
+
+## 1. Purpose
+
+Build a working text-based AI patient simulator that pharmacy students can use to practise OTC counselling and receive structured feedback. This MVP is a **conversation starter** — something to demo to students and educators, collect feedback, and validate the core concept before investing further.
+
+**Success criteria:** A student can select a scenario, have a realistic counselling conversation with an AI patient, and receive checklist-based feedback identifying what they asked, what they missed, and any critical errors.
+
+---
+
+## 2. What This MVP Is (and Isn't)
+
+### Is
+
+- A text chat with an AI-simulated pharmacy patient
+- 3 pre-built OTC scenarios at varying difficulty levels
+- Post-session checklist evaluation (did the student ask X, counsel on Y)
+- A flag button for reporting inaccurate AI responses
+- Invite-code access for beta testers (no user accounts)
+
+### Is Not
+
+- A validated assessment tool (no marks, no pass/fail)
+- A production system (no auth, no payments, no analytics)
+- Voice-enabled
+- A replacement for human-supervised practice
+
+---
+
+## 3. User Flow
+
+```
+1. Student opens the app
+2. Enters an invite code (simple text input, validated against a list)
+3. Sees a scenario selection screen (3 scenarios with title, brief description, difficulty tag)
+4. Selects a scenario
+5. Chat interface opens — AI patient presents with an opening statement
+6. Student and patient exchange messages (free text)
+7. Student clicks "End Consultation" when done (or after a server-enforced maximum of 20 exchanges)
+8. System runs post-session evaluation over the full transcript
+9. Feedback screen displays:
+   - Checklist: which essential questions were asked (tick/cross)
+   - Checklist: which counselling points were covered (tick/cross)
+   - Critical errors (if any)
+   - The correct recommendation (revealed after session)
+   - Option to flag any response as inaccurate
+10. Student can return to scenario selection to try another
+```
+
+---
+
+## 4. Tech Stack
+
+| Component | Choice | Rationale |
+|---|---|---|
+| **Backend** | Python 3.12 + FastAPI | Async, good LLM library support, team already planned for it |
+| **Frontend** | Next.js 14 (App Router) + Tailwind CSS | Fast to build a polished chat UI, good defaults |
+| **Database** | SQLite | Zero config, no separate service, sufficient for beta. Migrate to PostgreSQL when needed |
+| **LLM** | Anthropic Claude (claude-sonnet-4-20250514) | Strong instruction-following, good at maintaining character, good safety properties |
+| **Deployment** | Vercel (frontend) + Fly.io (backend) | Free/cheap tiers, minimal ops burden |
+| **Monorepo** | Single repo, `frontend/` and `backend/` directories | Simple, one repo to manage |
+
+### Key technical decisions
+
+- **REST API, not WebSockets.** Simpler to build and debug. Each student message is a POST request; the response is the patient's reply. Use server-sent events (SSE) for streaming the LLM response to the frontend if desired, but non-streaming is acceptable for MVP.
+- **Single LLM call per student message** for patient simulation. No real-time evaluation during the conversation — evaluation happens once after the session ends.
+- **Templates stored as YAML files** in the repo. No database table for templates at MVP scale (3 templates). Read from disk at startup.
+- **Session state held in memory** (backed by SQLite for persistence). Each session stores the conversation transcript and template ID.
+- **Invite codes** are a hardcoded list in an environment variable or config file. No admin UI to manage them.
+
+---
+
+## 5. Architecture
+
+```
+┌─────────────────────────────────────┐
+│           Next.js Frontend          │
+│  (scenario select, chat UI, feedback) │
+└──────────────┬──────────────────────┘
+               │ REST / SSE
+┌──────────────▼──────────────────────┐
+│          FastAPI Backend            │
+│                                     │
+│  ┌───────────┐  ┌────────────────┐  │
+│  │  Session   │  │   Scenario     │  │
+│  │  Manager   │  │   Service      │  │
+│  └─────┬─────┘  └───────┬────────┘  │
+│        │                │           │
+│  ┌─────▼────────────────▼────────┐  │
+│  │    Patient Simulation Service  │  │
+│  │    (LLM prompt + template)     │  │
+│  └─────────────┬─────────────────┘  │
+│                │                    │
+│  ┌─────────────▼─────────────────┐  │
+│  │    Evaluation Service          │  │
+│  │    (post-session checklist)    │  │
+│  └───────────────────────────────┘  │
+│                                     │
+│  ┌───────────────────────────────┐  │
+│  │    SQLite (sessions, flags)    │  │
+│  └───────────────────────────────┘  │
+│                                     │
+│  ┌───────────────────────────────┐  │
+│  │    YAML Templates (on disk)    │  │
+│  └───────────────────────────────┘  │
+└─────────────────────────────────────┘
+               │
+               ▼
+       Anthropic Claude API
+```
+
+### Backend services
+
+**Session Manager**
+- Creates a session (generates session ID, loads template, builds initial system prompt)
+- Accepts student messages, appends to transcript, calls Patient Simulation Service
+- Enforces max exchange limit (20 exchanges)
+- Triggers evaluation when session ends
+
+**Scenario Service**
+- Loads thin YAML templates from disk
+- Expands a template into a full patient simulation prompt at session start (one LLM call to generate patient persona within template constraints)
+- Returns scenario list for the selection screen
+
+**Patient Simulation Service**
+- Manages the LLM conversation for patient roleplay
+- System prompt = expanded template (patient persona + medical facts + disclosure rules + safety catches)
+- Sends full conversation history with each request (stateless LLM calls)
+- Does NOT evaluate during the conversation
+
+**Evaluation Service**
+- Takes the full session transcript + thin template as input
+- Makes a single LLM call to assess the transcript against the template's checklist
+- Returns structured JSON: essential questions asked (yes/no each), counselling points covered (yes/no each), critical failures triggered (yes/no each), correct recommendation
+- This is a separate LLM call from the patient simulation — different system prompt, different purpose
+
+---
+
+## 6. Scenario Templates
+
+Templates use the "thin template" approach: author pedagogical decisions, not medical knowledge. YAML format, ~60 lines each.
+
+### Template schema
+
+```yaml
+id: string                    # Unique identifier (e.g., PAIN-001-SIMPLE)
+version: integer
+status: draft | approved
+
+# Pedagogical intent
+title: string                 # Display name for scenario selection
+description: string           # 1-2 sentence description shown to student
+difficulty: beginner | intermediate | advanced
+therapeutic_area: string
+key_learning_point: string    # What this scenario tests
+
+# Clinical setup
+condition: string
+duration: string
+severity: string
+red_flags: list | "none"
+
+patient_medications:          # List of current medications (empty for healthy patients)
+  - drug: string
+    indication: string
+
+correct_recommendation: string
+contraindicated: list         # Products to never recommend for this patient
+referral_required: boolean
+referral_reason: string       # If referral_required is true
+
+# Demographic constraints
+age_range: [min, max]
+allowed_genders: list
+
+# Pedagogical rules
+patient_disclosure:
+  volunteers: list            # What the patient says upfront
+  withholds_until_asked: list # What the patient only reveals if asked
+
+essential_questions:
+  - topic: string
+    critical: boolean         # If true, missing this is a critical failure
+    rationale: string         # Why this question matters (for feedback)
+
+required_counselling:
+  - string                    # Topic-level description
+
+critical_failures:
+  - string                    # Conditions that represent dangerous errors
+
+safety_catches:
+  - trigger: string           # What the student does wrong
+    patient_response: string  # How the patient reacts to protect themselves
+```
+
+### MVP scenarios
+
+**Scenario 1: Simple Headache (Beginner)**
+- Healthy adult, tension headache, no medications, no complications
+- Tests: basic history-taking (WWHAM-style), appropriate OTC recommendation, standard counselling
+- Correct recommendation: Paracetamol or ibuprofen
+
+**Scenario 2: Headache + Warfarin Interaction (Intermediate)**
+- Elderly patient on warfarin, tension headache
+- Tests: medication history-taking, identifying drug interaction, safe alternative
+- Correct recommendation: Paracetamol (NSAIDs contraindicated)
+- Key safety catch: patient reveals warfarin if student recommends NSAID without asking about medications
+
+**Scenario 3: Red Flag Referral (Advanced)**
+- Patient presenting with symptoms requiring GP referral (e.g., severe persistent headache with neurological symptoms)
+- Tests: recognising red flag symptoms, appropriate referral, not recommending OTC treatment for serious conditions
+- Correct recommendation: Refer to GP/emergency
+
+---
+
+## 7. API Design
+
+### Endpoints
+
+```
+POST   /api/auth/verify          # Verify invite code
+GET    /api/scenarios             # List available scenarios
+POST   /api/sessions              # Start a new session (scenario_id in body)
+GET    /api/sessions/:id          # Get session state (transcript so far)
+POST   /api/sessions/:id/message  # Send a student message, get patient reply
+POST   /api/sessions/:id/end      # End session, trigger evaluation
+GET    /api/sessions/:id/feedback  # Get evaluation results
+POST   /api/sessions/:id/flag     # Flag a specific message as inaccurate
+```
+
+### Key request/response shapes
+
+**POST /api/sessions**
+```json
+// Request
+{ "scenario_id": "PAIN-002-WARFARIN", "invite_code": "abc123" }
+
+// Response
+{
+  "session_id": "uuid",
+  "patient_greeting": "Hi there, I was hoping you could help me...",
+  "scenario": { "title": "...", "difficulty": "..." }
+}
+```
+
+**POST /api/sessions/:id/message**
+```json
+// Request
+{ "message": "Can you tell me about any medications you're currently taking?" }
+
+// Response
+{
+  "patient_message": "Oh yes, I take warfarin every day for my heart.",
+  "exchange_count": 5,
+  "max_exchanges": 20
+}
+```
+
+**GET /api/sessions/:id/feedback**
+```json
+{
+  "essential_questions": [
+    { "topic": "Current medications", "asked": true, "critical": true },
+    { "topic": "Medical conditions", "asked": true, "critical": false },
+    { "topic": "Allergies", "asked": false, "critical": false }
+  ],
+  "counselling_points": [
+    { "topic": "Paracetamol dose and frequency", "covered": true },
+    { "topic": "Maximum daily dose warning", "covered": false }
+  ],
+  "critical_failures": [
+    { "description": "Recommending NSAID without identifying warfarin", "triggered": false }
+  ],
+  "correct_recommendation": "Paracetamol (500mg, 1-2 tablets every 4-6 hours, max 4g/day)",
+  "summary": "You correctly identified the warfarin interaction and recommended paracetamol. You missed counselling on the maximum daily dose."
+}
+```
+
+---
+
+## 8. Data Model (SQLite)
+
+Three tables. That's it.
+
+```sql
+CREATE TABLE sessions (
+    id TEXT PRIMARY KEY,              -- UUID
+    scenario_id TEXT NOT NULL,         -- Template ID (e.g., PAIN-002-WARFARIN)
+    invite_code TEXT NOT NULL,         -- Which invite code was used
+    transcript TEXT NOT NULL,          -- JSON array of {role, content, timestamp}
+    patient_prompt TEXT NOT NULL,      -- The expanded simulation prompt (for debugging)
+    status TEXT NOT NULL DEFAULT 'active',  -- active | completed | evaluated
+    evaluation TEXT,                   -- JSON evaluation result (null until evaluated)
+    created_at TEXT NOT NULL,
+    completed_at TEXT
+);
+
+CREATE TABLE flags (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES sessions(id),
+    message_index INTEGER NOT NULL,    -- Which message in the transcript
+    comment TEXT,                       -- Optional student comment
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE invite_codes (
+    code TEXT PRIMARY KEY,
+    label TEXT,                         -- Optional label (e.g., "beta-group-1")
+    active INTEGER NOT NULL DEFAULT 1
+);
+```
+
+---
+
+## 9. Frontend Requirements
+
+### Pages
+
+1. **Entry page** — Invite code input. Single text field + "Enter" button. Stores code in session storage.
+2. **Scenario selection** — Cards for each scenario showing title, description, difficulty badge. Click to start.
+3. **Chat interface** — Message list (alternating student/patient), text input at bottom, "End Consultation" button in header. Show exchange count (e.g., "5 of 20"). Patient messages should stream in or appear with a brief typing indicator for realism.
+4. **Feedback page** — Checklist display with tick/cross icons. Critical failures highlighted in red. Correct recommendation revealed. Summary text. "Flag a response" option. "Try another scenario" button.
+
+### Design principles
+
+- Mobile-responsive from the start (students will use phones)
+- Clean, professional appearance (this will be shown to university educators)
+- No complex state management library — React state + context is sufficient
+- Accessible (semantic HTML, keyboard navigation, sufficient contrast)
+
+---
+
+## 10. LLM Prompts
+
+Two distinct prompts, used in separate LLM calls. Never mixed.
+
+### Patient simulation prompt (per-session)
+
+Built at session start by expanding the thin template. Structure:
+
+```
+You are a simulated pharmacy patient in an Australian pharmacy.
+
+[Generated patient persona: name, age, occupation, backstory, personality, speech style]
+
+You have come to the pharmacy because: [presenting complaint from template]
+
+YOUR MEDICAL SITUATION (do not share unless asked):
+- Condition: [from template]
+- Current medications: [from template]
+- [Other relevant history]
+
+DISCLOSURE RULES:
+- You volunteer: [from template.patient_disclosure.volunteers]
+- You only share if directly asked: [from template.patient_disclosure.withholds_until_asked]
+
+SAFETY CATCHES:
+[from template.safety_catches — if student does X, respond with Y]
+
+BEHAVIOUR RULES:
+- Stay in character at all times
+- Respond naturally as a real patient would — you don't use medical jargon
+- If the student asks a question you wouldn't know the answer to, say so
+- Never reveal that you are an AI or break character
+- Keep responses concise (2-4 sentences typical)
+- Use Australian English
+```
+
+### Evaluation prompt (post-session)
+
+```
+You are an evaluation assistant for a pharmacy counselling training system.
+
+Below is a transcript of a counselling session between a pharmacy student and a simulated patient. Evaluate the student's performance against the following checklist.
+
+SCENARIO TEMPLATE:
+[Full thin template YAML]
+
+TRANSCRIPT:
+[Full conversation transcript]
+
+Evaluate and return JSON in this exact format:
+{
+  "essential_questions": [
+    {"topic": "...", "asked": true/false, "critical": true/false}
+  ],
+  "counselling_points": [
+    {"topic": "...", "covered": true/false}
+  ],
+  "critical_failures": [
+    {"description": "...", "triggered": true/false}
+  ],
+  "summary": "2-3 sentence plain-English summary of what the student did well and what they missed"
+}
+
+Rules:
+- Assess semantic intent, not exact phrasing. If the student asked about medications in any reasonable way, mark it as asked.
+- Be generous on phrasing but strict on whether the topic was actually addressed.
+- For counselling points, the student must have provided the information, not just mentioned the topic.
+- The summary should be constructive and specific.
+```
+
+---
+
+## 11. Deployment
+
+### Backend (Fly.io)
+
+- Single instance (no scaling needed for beta)
+- SQLite database stored on a Fly volume (persistent storage)
+- Environment variables: `ANTHROPIC_API_KEY`, `INVITE_CODES` (comma-separated list)
+- Health check endpoint at `/api/health`
+
+### Frontend (Vercel)
+
+- Standard Next.js deployment
+- Environment variable: `NEXT_PUBLIC_API_URL` pointing to Fly.io backend
+- No server-side rendering needed — static export or client-side rendering is fine
+
+### Cost estimate (beta with ~20-50 users)
+
+| Item | Estimated monthly cost |
+|---|---|
+| Fly.io (shared-cpu-1x, 256MB) | $0-5 |
+| Vercel (free tier) | $0 |
+| Anthropic API (~200 sessions/month) | $30-60 |
+| Domain name | $12/year |
+| **Total** | **~$35-65/month** |
+
+---
+
+## 12. Out of Scope
+
+These are explicitly deferred. Do not build them.
+
+- User accounts, authentication, or registration
+- Voice/audio (STT/TTS)
+- Real-time evaluation during conversation
+- LLM-assessed communication quality scores
+- RAG pipeline or external knowledge base
+- WebSocket connections
+- Admin dashboard or educator portal
+- Analytics or usage tracking (beyond what's in SQLite)
+- Payments or subscription management
+- Mobile app
+- Multi-language support
+- Scenario creation UI (templates are hand-authored YAML)
+- Automated testing of template expansions (do this manually for 3 templates)
+
+---
+
+## 13. Risks and Mitigations
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| LLM breaks character or reveals system prompt | Medium | Separate simulation and evaluation prompts. Test adversarial inputs manually. Add input filtering for obvious prompt injection patterns. |
+| LLM generates medically inaccurate information | Low (for common OTC) | Correct answer is pinned in template. Safety catches handle dangerous recommendations. Flag button lets testers report issues. |
+| Evaluation checklist is unreliable | Medium | Keep it binary (asked/didn't ask). Validate against manual review of transcripts during beta. |
+| Students game the checklist | Low (for beta) | Not a concern at beta stage. Address if the tool moves toward formal assessment. |
+| API costs spike | Low | 20 exchanges max per session. Single evaluation call. Monitor usage via Anthropic dashboard. |
+| Fly.io cold starts cause slow first response | Medium | Use Fly.io's `min_machines_running = 1` to keep one instance warm. |
+
+---
+
+## 14. Definition of Done
+
+The MVP is complete when:
+
+1. A user can enter an invite code and access the app
+2. Three scenarios are available and selectable
+3. The AI patient maintains character, follows disclosure rules, and triggers safety catches
+4. Sessions end after student clicks "End Consultation" or hits 20 exchanges
+5. Post-session feedback displays a checklist with tick/cross for each item
+6. Critical failures are clearly flagged
+7. The correct recommendation is revealed after the session
+8. The flag button works and stores flags in the database
+9. The app is deployed and accessible via a public URL
+10. The app works on mobile browsers
