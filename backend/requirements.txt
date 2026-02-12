@@ -4,3 +4,5 @@ anthropic==0.42.0
 pyyaml==6.0.2
 slowapi==0.1.9
 aiosqlite==0.20.0
+pytest==8.3.4
+httpx==0.28.1
