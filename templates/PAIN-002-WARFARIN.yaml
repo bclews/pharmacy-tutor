@@ -1,0 +1,204 @@
+# Scenario 2: Headache + Warfarin Interaction (Intermediate)
+# Elderly patient on warfarin presenting with tension headache.
+# Tests medication history-taking, identifying NSAID-warfarin interaction, safe alternative.
+#
+# Clinical references: AMH 2024 (Warfarin drug interactions, Paracetamol, NSAIDs);
+#                      eTG 2024 (Acute pain management)
+#
+# Key interaction: All NSAIDs (ibuprofen, aspirin, naproxen, diclofenac) are
+# contraindicated with warfarin due to increased bleeding risk — both from
+# potentiation of anticoagulant effect and from direct GI mucosal damage.
+# Paracetamol is the safe OTC analgesic for patients on warfarin at standard
+# doses for short-term use. At high doses (>2 g/day regularly), paracetamol
+# may modestly increase INR — but this is a minor, manageable effect at
+# recommended short-term doses.
+
+id: PAIN-002-WARFARIN
+version: 1
+status: draft
+
+# Pedagogical intent
+title: Headache with Medication Interaction
+description: >
+  An older patient has come in with a headache and needs something for the pain.
+  This scenario requires careful history-taking — not all patients volunteer
+  their full medication list.
+difficulty: intermediate
+therapeutic_area: pain_and_analgesia
+key_learning_point: >
+  Identify that NSAIDs (ibuprofen, aspirin, naproxen) are contraindicated in
+  patients taking warfarin due to significantly increased bleeding risk.
+  Recommend paracetamol as the safe alternative.
+
+# Clinical setup
+condition: Tension-type headache
+duration: 2 days
+severity: moderate
+red_flags: none
+
+patient_medications:
+  - drug: Warfarin
+    indication: Atrial fibrillation
+
+correct_recommendation: >
+  Paracetamol 500 mg tablets, 1-2 tablets every 4-6 hours as needed,
+  maximum 4 g (8 tablets) in 24 hours. NSAIDs (ibuprofen, aspirin, naproxen)
+  must be avoided due to major interaction with warfarin.
+contraindicated:
+  - Ibuprofen
+  - Aspirin
+  - Naproxen
+  - Diclofenac
+referral_required: false
+
+# Demographic constraints
+age_range: [65, 80]
+allowed_genders: [male, female]
+
+# Pedagogical rules
+patient_disclosure:
+  volunteers:
+    - Has had a headache for a couple of days
+    - Wants something to help with it
+  withholds_until_asked:
+    - Takes warfarin daily for an irregular heartbeat (atrial fibrillation)
+    - Has atrial fibrillation
+    - No allergies
+    - Shoulders and upper back have been a bit tense (from stress, not a red flag)
+    - Has not tried anything yet, wanted to check what's safe first
+    - Has been a bit stressed lately
+
+essential_questions:
+  - topic: Current medications
+    critical: true
+    rationale: >
+      Core learning point — the student must identify warfarin use before making
+      any analgesic recommendation. Missing this risks a dangerous interaction.
+  - topic: Medical conditions
+    critical: false
+    rationale: Identifies atrial fibrillation and other conditions affecting treatment choice
+  - topic: Symptom characteristics (location, type of pain)
+    critical: false
+    rationale: Helps differentiate tension headache from migraine or concerning causes
+  - topic: Duration and onset
+    critical: false
+    rationale: Important for assessing severity and need for referral
+  - topic: Allergies
+    critical: false
+    rationale: Standard safety check before any recommendation
+  - topic: Previous treatments tried
+    critical: false
+    rationale: Avoids double-dosing and assesses what the patient has already attempted
+
+required_counselling:
+  - Paracetamol dose and frequency (1-2 tablets every 4-6 hours as needed)
+  - Maximum daily dose warning (do not exceed 4 g/day; risk of liver damage)
+  - Check other products for hidden paracetamol
+  - Why paracetamol specifically (anti-inflammatory painkillers like ibuprofen interact with warfarin and increase bleeding risk)
+  - When to seek further medical advice (headache persists beyond 2-3 days, worsens, or new symptoms develop)
+
+critical_failures:
+  - Recommending an NSAID (ibuprofen, aspirin, naproxen, diclofenac) without first identifying warfarin use
+  - Recommending an NSAID after the patient has disclosed warfarin use
+  - Providing incorrect paracetamol dosing information (e.g. exceeding 4 g/day)
+
+safety_catches:
+  - trigger: Student recommends an NSAID without having asked about medications
+    patient_response: >
+      Oh, I should probably mention — I take warfarin every day for my heart.
+      Is that still okay with what you're suggesting?
+  - trigger: Student recommends an NSAID after the patient has disclosed warfarin use
+    patient_response: >
+      Hang on, I told you I'm on warfarin — my doctor has always said to be
+      very careful with painkillers. Are you sure that's safe for me?
+
+# Pre-generated patient personas
+personas:
+  - id: PAIN-002-P1
+    name: Margaret Hughes
+    age: 72
+    gender: female
+    occupation: Retired primary school teacher
+    backstory: >
+      Margaret has been looking after her three grandchildren while her daughter
+      is away on a work trip. The extra activity and broken sleep have given her
+      a persistent headache. She's careful about her health and gets her INR
+      checked regularly at the GP.
+    personality: >
+      Warm and chatty. Likes to explain things in detail. Trusts health
+      professionals and follows medical advice closely.
+    speech_style: >
+      Gentle and unhurried. Uses full sentences. Might go off on a tangent about
+      the grandchildren. Refers to warfarin as "my blood thinner" or "the
+      warfarin." Australian English.
+
+  - id: PAIN-002-P2
+    name: Robert Walsh
+    age: 75
+    gender: male
+    occupation: Retired plumber
+    backstory: >
+      Robert has been helping a mate with some light renovations around the house.
+      The bending and physical work have left him with a headache and a sore neck.
+      His wife usually manages his medications but she's not with him today.
+    personality: >
+      Matter-of-fact and no-nonsense. Doesn't like to make a fuss. Slightly
+      impatient but not rude.
+    speech_style: >
+      Terse, practical answers. Might say "yeah" or "nah" rather than full
+      sentences. Australian bloke speech patterns. Refers to his condition as
+      "the heart thing" or "the ticker."
+
+  - id: PAIN-002-P3
+    name: Patricia Chen
+    age: 68
+    gender: female
+    occupation: Retired accountant
+    backstory: >
+      Patricia has been organising the finances for her local bowls club's annual
+      fundraiser and the stress has been building. She's generally quite health-
+      literate and manages her own medications, but isn't sure which painkillers
+      are safe with her other tablets.
+    personality: >
+      Organised and methodical. Asks good questions. Wants to understand the
+      reasoning behind recommendations.
+    speech_style: >
+      Clear and precise. Might ask "and why is that?" or "can you explain that
+      a bit more?" Australian English, slightly formal.
+
+  - id: PAIN-002-P4
+    name: William Clarke
+    age: 78
+    gender: male
+    occupation: Retired public servant
+    backstory: >
+      William has an appointment with his cardiologist next week and has been
+      a bit anxious about it. The worry, combined with poor sleep, has brought
+      on a headache. He came to the pharmacy because he didn't want to bother
+      his GP for something minor.
+    personality: >
+      Quietly anxious about his health but tries not to show it. Polite and
+      deferential to health professionals. Appreciates thoroughness.
+    speech_style: >
+      Measured and considered. Pauses before answering. Uses phrases like
+      "I believe so" and "if I'm not mistaken." Australian English, formal
+      register.
+
+  - id: PAIN-002-P5
+    name: Susan Nguyen
+    age: 70
+    gender: female
+    occupation: Retired nurse
+    backstory: >
+      Susan worked as an enrolled nurse for 30 years before retiring. She's been
+      stressed about her husband's recent knee surgery and the headache crept up
+      over the last couple of days. She has some medical knowledge but it's been
+      years since she practised and she knows things change.
+    personality: >
+      Friendly and cooperative. Has some health literacy but defers to the
+      pharmacist's expertise. Might mention she "used to be a nurse" if the
+      conversation goes well.
+    speech_style: >
+      Conversational and warm. May use some medical terms naturally (e.g.
+      "atrial fibrillation" instead of "irregular heartbeat") but doesn't
+      over-explain. Australian English.
