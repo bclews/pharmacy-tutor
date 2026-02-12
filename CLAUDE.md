@@ -4,7 +4,7 @@
 
 Pharmacy Tutor is an AI-powered patient simulator for Australian pharmacy students. It provides realistic OTC (over-the-counter) counselling role-plays with structured evaluation against Pharmacy Board of Australia (PBA) competency standards.
 
-**Status:** Pre-development (ideation and design phase). No application code yet.
+**Status:** Active development (Step 1 scaffolding complete).
 
 ## Key Architecture Decisions
 
@@ -24,11 +24,34 @@ Pharmacy Tutor is an AI-powered patient simulator for Australian pharmacy studen
 ## Project Structure
 
 ```
+backend/
+  Dockerfile
+  requirements.txt            # Pinned Python dependencies
+  app/
+    __init__.py
+    main.py                   # FastAPI app, health check
+    config.py                 # Settings from env vars
+    database.py               # SQLite schema and connection
+  tests/
+frontend/
+  Dockerfile
+  package.json
+  vite.config.ts              # Vite config with /api proxy to backend
+  tailwind.config.js
+  src/
+    App.tsx                   # React Router with 4 routes
+    main.tsx
+    pages/                    # EntryPage, ScenariosPage, ChatPage, FeedbackPage
+templates/                    # YAML scenario templates (from P1)
+data/                         # SQLite database (gitignored, .gitkeep tracked)
 documentation/
-  ideation/             # 10 files — original brainstorming and design (from LLM conversations)
-  review/               # 9 files — systematic critical review of ideation material
-  mvp_requirements.md   # Authoritative MVP specification (tech stack, API, data model, security)
-  implementation_plan.md # Ordered build plan with acceptance criteria for each step
+  ideation/                   # Original brainstorming and design
+  review/                     # Critical review of ideation material
+  mvp_requirements.md         # Authoritative MVP specification
+  implementation_plan.md      # Ordered build plan with acceptance criteria
+docker-compose.yml            # Dev environment: backend + frontend services
+Dockerfile.prod               # Multi-stage production build
+.env.example                  # Template for required env vars
 ```
 
 ## Domain Context
@@ -46,7 +69,23 @@ documentation/
 
 ## Common Commands
 
-No application code exists yet. When development begins, document commands here.
+```bash
+# First-time setup
+cp .env.example .env          # Then add your ANTHROPIC_API_KEY
+
+# Start development environment
+docker compose up              # Backend on :8000, frontend on :5173
+
+# Health check
+curl http://localhost:8000/api/health
+
+# Frontend (via Vite proxy)
+open http://localhost:5173
+```
+
+### macOS Docker Desktop note
+
+If you see "mounts denied" errors on first run, add the project directory to Docker Desktop's file sharing list: Docker -> Preferences -> Resources -> File Sharing.
 
 ## Development Principles
 
