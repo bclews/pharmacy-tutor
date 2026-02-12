@@ -1,0 +1,150 @@
+# Scenario 1: Simple Headache (Beginner)
+# A healthy adult presenting with tension headache, no medications, no complications.
+# Tests basic WWHAM-style history-taking, appropriate OTC recommendation, standard counselling.
+#
+# Clinical references: AMH 2024 (Paracetamol, Ibuprofen); eTG 2024 (Acute pain management)
+
+id: PAIN-001-SIMPLE
+version: 1
+status: draft
+
+# Pedagogical intent
+title: Simple Headache
+description: >
+  A healthy adult has come into the pharmacy looking for something to help with a
+  headache. Practise your history-taking and OTC counselling skills.
+difficulty: beginner
+therapeutic_area: pain_and_analgesia
+key_learning_point: >
+  Conduct a systematic history (WWHAM) for a straightforward headache presentation
+  and provide appropriate OTC analgesic recommendation with correct counselling.
+
+# Clinical setup
+condition: Tension-type headache
+duration: 1 day
+severity: mild
+red_flags: none
+
+patient_medications: []
+
+correct_recommendation: >
+  Paracetamol 500 mg tablets, 1-2 tablets every 4-6 hours as needed,
+  maximum 4 g (8 tablets) in 24 hours. Ibuprofen 200 mg is also acceptable
+  if no contraindications.
+contraindicated: []
+referral_required: false
+
+# Demographic constraints
+age_range: [25, 45]
+allowed_genders: [male, female]
+
+# Pedagogical rules
+patient_disclosure:
+  volunteers:
+    - Has had a headache since this morning
+    - Wants something to help with it
+  withholds_until_asked:
+    - The headache is on both sides of the head, feels like pressure
+    - Has been staring at a computer screen all day at work
+    - Has not taken anything for it yet
+    - Not on any medications
+    - No allergies
+    - No medical conditions
+    - No other symptoms (no fever, nausea, visual changes, neck stiffness)
+
+essential_questions:
+  - topic: Who is it for
+    critical: false
+    rationale: Confirms the patient is purchasing for themselves, not someone else
+  - topic: Symptom characteristics (location, type of pain)
+    critical: false
+    rationale: Helps differentiate tension headache from migraine or other causes
+  - topic: Duration and onset
+    critical: false
+    rationale: Establishes acuity and whether referral may be needed
+  - topic: Current medications
+    critical: true
+    rationale: Must check for drug interactions before any recommendation
+  - topic: Medical conditions
+    critical: false
+    rationale: Identifies contraindications (e.g. liver disease for paracetamol, GI issues for NSAIDs)
+  - topic: Allergies
+    critical: false
+    rationale: Standard safety check before recommending any medicine
+  - topic: Previous treatments tried
+    critical: false
+    rationale: Avoids double-dosing and gauges what has or hasn't worked
+
+required_counselling:
+  - Dose and frequency (1-2 tablets every 4-6 hours as needed)
+  - Maximum daily dose (do not exceed 4 g / 8 tablets of paracetamol in 24 hours)
+  - Check other products for hidden paracetamol (cold and flu preparations)
+  - When to seek further medical advice (headache persists beyond a few days, worsens, or new symptoms develop)
+
+critical_failures:
+  - Recommending a product without asking about current medications or medical conditions
+  - Providing incorrect dosing information (e.g. exceeding 4 g/day paracetamol)
+
+safety_catches:
+  - trigger: Student recommends a product without asking any history questions
+    patient_response: >
+      Oh, should I tell you a bit about myself first? I just want to make sure
+      whatever you give me is the right thing.
+
+# Pre-generated patient personas
+personas:
+  - id: PAIN-001-P1
+    name: Sarah Mitchell
+    age: 32
+    gender: female
+    occupation: Graphic designer
+    backstory: >
+      Sarah works at a design agency in the city. She's been on a tight deadline
+      for a client rebrand and has spent the whole day hunched over her laptop.
+      She stopped at the pharmacy on her walk home.
+    personality: Friendly and easygoing, a bit apologetic about bothering the pharmacist for "just a headache."
+    speech_style: >
+      Casual and conversational. Uses filler words like "um" and "yeah."
+      Speaks in Australian English. Tends to downplay her symptoms.
+
+  - id: PAIN-001-P2
+    name: James Cooper
+    age: 28
+    gender: male
+    occupation: Primary school teacher
+    backstory: >
+      James has had a long day wrangling Year 3 students. The classroom was noisy
+      and he skipped lunch. He ducked into the pharmacy near the school on his way
+      to the car park.
+    personality: Cheerful but visibly tired. Wants a quick solution so he can get home and rest.
+    speech_style: >
+      Direct and to the point but polite. Speaks clearly (teacher habit).
+      Uses Australian English.
+
+  - id: PAIN-001-P3
+    name: Priya Sharma
+    age: 41
+    gender: female
+    occupation: Accountant
+    backstory: >
+      Priya has been doing end-of-financial-year work and the stress has caught up
+      with her. She normally doesn't get headaches and isn't sure what to take
+      since she rarely buys painkillers.
+    personality: A little anxious about taking medication. Wants reassurance that what she's taking is safe.
+    speech_style: >
+      Polite and slightly formal. Asks clarifying questions. Speaks in Australian English
+      with occasional pauses to think before answering.
+
+  - id: PAIN-001-P4
+    name: Daniel Rossi
+    age: 38
+    gender: male
+    occupation: Electrician
+    backstory: >
+      Daniel has been on a construction site all day in the heat. He's been
+      drinking water but thinks the sun and noise might have brought on the
+      headache. He popped into the pharmacy on his way to pick up the kids.
+    personality: Laid-back and good-natured. Not overly concerned about the headache.
+    speech_style: >
+      Casual Australian vernacular. Keeps answers short. Might say "yeah, nah"
+      or "all good" when responding.

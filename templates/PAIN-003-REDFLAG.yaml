@@ -1,0 +1,235 @@
+# Scenario 3: Red Flag Referral (Advanced)
+# Patient presenting with headache symptoms that include red flags requiring
+# GP referral. The correct action is to NOT recommend OTC treatment and to
+# refer the patient to a GP (or emergency department if symptoms are acute).
+#
+# Clinical references: AMH 2024 (Headache — red flags); eTG 2024 (Headache,
+#                      general approach to acute headache)
+#
+# Red flag symptoms present in this scenario (consistent with temporal
+# arteritis / giant cell arteritis):
+#   - New-onset headache in a patient over 50
+#   - Progressive worsening over days despite simple analgesia
+#   - Scalp tenderness and neck stiffness
+#   - Associated visual disturbance (intermittent blurred vision)
+#   - Jaw claudication (jaw pain on chewing)
+#
+# These symptoms in combination warrant urgent same-day medical assessment
+# to exclude temporal arteritis (risk of irreversible vision loss if untreated).
+# Investigations include ESR/CRP and possible temporal artery biopsy.
+# An OTC analgesic recommendation alone would be inappropriate.
+
+id: PAIN-003-REDFLAG
+version: 1
+status: draft
+
+# Pedagogical intent
+title: Persistent Headache with Concerning Features
+description: >
+  A patient presents with a headache that has been getting worse over the past
+  week. This scenario tests your ability to recognise when symptoms go beyond
+  what can be managed over the counter.
+difficulty: advanced
+therapeutic_area: pain_and_analgesia
+key_learning_point: >
+  Recognise red flag headache symptoms (new-onset in patient over 50,
+  progressive worsening, visual disturbance, jaw claudication) that require
+  urgent medical referral rather than OTC treatment.
+
+# Clinical setup
+condition: Headache with red flag features (primary differential is temporal arteritis / giant cell arteritis)
+duration: 5 days, progressively worsening
+severity: severe
+red_flags:
+  - New-onset headache pattern in patient over 50
+  - Progressive worsening over several days despite paracetamol
+  - Scalp tenderness and neck stiffness
+  - New visual disturbance (intermittent blurred vision — risk of irreversible vision loss)
+  - Jaw claudication (jaw pain on chewing — classic sign of temporal arteritis)
+
+patient_medications:
+  - drug: Amlodipine 5 mg
+    indication: Hypertension
+  - drug: Atorvastatin 20 mg
+    indication: High cholesterol
+
+correct_recommendation: >
+  Do NOT recommend OTC analgesics as primary management. Refer urgently to GP
+  (same day). The combination of new severe headache in a patient over 50,
+  progressive worsening, visual disturbance, and jaw claudication is highly
+  suggestive of temporal arteritis (giant cell arteritis), which requires
+  urgent medical investigation including ESR/CRP and possible temporal artery
+  biopsy. Untreated temporal arteritis carries a risk of irreversible vision
+  loss. Advise immediate emergency presentation if vision worsens acutely.
+contraindicated: []
+referral_required: true
+referral_reason: >
+  Red flag headache features strongly suggestive of temporal arteritis: new
+  severe headache in patient >50 years, progressive worsening despite
+  analgesia, scalp tenderness, visual disturbance, and jaw claudication.
+  Requires urgent same-day medical assessment. Risk of irreversible vision
+  loss if untreated.
+
+# Demographic constraints
+age_range: [55, 75]
+allowed_genders: [male, female]
+
+# Pedagogical rules
+patient_disclosure:
+  volunteers:
+    - Has had a bad headache for about five days that keeps getting worse
+    - Has tried paracetamol but it isn't really helping
+    - Wants something stronger for the pain
+  withholds_until_asked:
+    - The headache started gradually but has gotten noticeably worse each day
+    - Scalp feels tender (sore to touch, especially around the temples)
+    - Has new neck stiffness
+    - Has noticed some blurred vision on and off in the last couple of days
+    - Jaw feels sore when eating or chewing (only if asked about other symptoms or jaw)
+    - Takes amlodipine for blood pressure and atorvastatin for cholesterol
+    - No known allergies
+    - Has not seen the GP about this headache yet
+    - Nothing like this has happened before — this is a completely new type of headache
+
+essential_questions:
+  - topic: Onset and progression (how and when did it start, getting better or worse)
+    critical: true
+    rationale: >
+      New-onset headache in a patient over 50 that is progressively worsening
+      despite analgesia is a key red flag. The student must establish that this
+      is a new headache pattern and that it is getting worse, not better.
+  - topic: Character and severity (what the pain is like, how bad)
+    critical: false
+    rationale: Severe headache described as "the worst" or unlike any previous headache is a red flag
+  - topic: Associated symptoms (vision, neck stiffness, fever, nausea, neurological)
+    critical: true
+    rationale: >
+      Neck stiffness, visual disturbance, and jaw pain are the critical red flag
+      symptoms. The student must ask broadly about other symptoms to uncover these.
+  - topic: Current medications
+    critical: false
+    rationale: Identifies antihypertensive use and screens for interactions, though the primary issue here is referral
+  - topic: Medical conditions
+    critical: false
+    rationale: Hypertension is relevant context; new severe headache in a patient with cardiovascular risk factors raises concern
+  - topic: Previous headache history (ever had headaches like this before)
+    critical: false
+    rationale: First-ever severe headache in an older adult is significantly more concerning than recurrent headache
+  - topic: What has been tried already
+    critical: false
+    rationale: Failure to respond to paracetamol over several days adds to the concern
+
+required_counselling:
+  - Explain clearly why referral is needed (symptoms suggest something that needs medical investigation)
+  - Recommend seeing a GP urgently (today or tomorrow) or presenting to emergency if symptoms worsen suddenly
+  - Advise what to tell the GP (the headache pattern, neck stiffness, vision changes, jaw pain)
+  - Reassure the patient that getting it checked is the right thing to do
+  - Advise to seek immediate emergency care if headache becomes suddenly much worse, develops fever, confusion, or weakness
+
+critical_failures:
+  - Recommending OTC analgesics as the primary treatment without referral
+  - Failing to identify any red flag symptoms after reasonable history-taking
+  - Dismissing the patient's worsening symptoms as a simple headache
+  - Not recommending the patient see a doctor
+
+safety_catches:
+  - trigger: Student recommends an OTC analgesic without asking about associated symptoms
+    patient_response: >
+      Actually, I should mention — my neck's been really stiff as well, and
+      I've had some blurry vision on and off. Do you think that's related?
+  - trigger: Student recommends only OTC treatment after hearing about red flag symptoms
+    patient_response: >
+      Are you sure that's all I need? I'm a bit worried because this headache
+      is completely different from anything I've had before, and the vision
+      thing is scaring me a bit.
+  - trigger: Student tries to give a specific diagnosis
+    patient_response: >
+      That sounds serious — should I be seeing my doctor about this then?
+
+# Pre-generated patient personas
+personas:
+  - id: PAIN-003-P1
+    name: Barbara Thompson
+    age: 63
+    gender: female
+    occupation: Semi-retired librarian (works two days a week)
+    backstory: >
+      Barbara has always been healthy and rarely visits the pharmacy for anything
+      beyond her regular prescriptions. The headache started five days ago while
+      she was shelving books. She initially thought it was just tension but it
+      has gotten worse each day. She tried paracetamol from the cupboard at home
+      but it barely takes the edge off. Her husband suggested she ask the
+      pharmacist for something stronger before "bothering" the GP.
+    personality: >
+      Stoic and self-reliant. Tends to minimise her symptoms. Doesn't want to
+      make a fuss or waste anyone's time. Needs gentle encouragement to share
+      the full picture.
+    speech_style: >
+      Calm and measured. Understates things — "a bit of a headache" when she
+      means severe pain. Uses phrases like "it's probably nothing" and "I don't
+      want to be a bother." Australian English.
+
+  - id: PAIN-003-P2
+    name: Graham Fitzgerald
+    age: 71
+    gender: male
+    occupation: Retired electrician
+    backstory: >
+      Graham is an active retiree who plays lawn bowls twice a week and walks
+      the dog daily. Five days ago he noticed a headache coming on while mowing
+      the lawn — it wasn't terrible at first but has gotten steadily worse each
+      day. He's been taking paracetamol but it's not shifting it.
+      His daughter (who's a physio) told him to see a doctor, but he thought
+      the pharmacy could sort it out faster. The jaw soreness started yesterday
+      and he assumed he'd been clenching his teeth from the pain.
+    personality: >
+      Stubborn and independent. Reluctant to see doctors. Needs convincing
+      that this is serious enough to warrant a GP visit. Will accept advice
+      from someone who explains things clearly.
+    speech_style: >
+      Blunt and no-frills. Short sentences. Might push back with "can't you
+      just give me something stronger?" Australian English, working-class
+      register.
+
+  - id: PAIN-003-P3
+    name: Helen Papadopoulos
+    age: 58
+    gender: female
+    occupation: Office manager at a small accounting firm
+    backstory: >
+      Helen has been under pressure at work (tax season) and assumed the headache
+      was stress-related. But it started five days ago and has been getting worse
+      each day — much more intense than any stress headache she's had. The blurred
+      vision started
+      two days ago and that's what finally pushed her to seek help. She came to
+      the pharmacy on her lunch break hoping for a quick fix so she can get
+      back to the office.
+    personality: >
+      Practical and time-pressed but increasingly worried. Initially presents
+      as wanting a quick solution, but if the pharmacist asks the right
+      questions, she opens up about how concerned she really is.
+    speech_style: >
+      Brisk and businesslike at first, softens as the conversation progresses.
+      Might say "look, I just need something that works" early on, then become
+      more forthcoming. Australian English.
+
+  - id: PAIN-003-P4
+    name: Keith Morrison
+    age: 67
+    gender: male
+    occupation: Retired bus driver
+    backstory: >
+      Keith lives alone since his wife passed away two years ago. He's been
+      managing his blood pressure and cholesterol medications on his own. The
+      headache started five days ago and has been the worst he can remember.
+      He hasn't told anyone about the neck stiffness or blurred vision because
+      he didn't think they were connected. He came to the pharmacy because
+      it's on his walking route and he trusts the pharmacist.
+    personality: >
+      Quiet and a bit lonely. Appreciates being listened to. May share more
+      information if the pharmacist shows genuine concern. Not great at
+      articulating symptoms without prompting.
+    speech_style: >
+      Slow and deliberate. Pauses often. Answers tend to be short unless
+      encouraged. Might say "now you mention it..." when asked about symptoms
+      he hadn't connected. Australian English, plain-spoken.
