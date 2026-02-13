@@ -87,6 +87,10 @@ open http://localhost:5173
 
 If you see "mounts denied" errors on first run, add the project directory to Docker Desktop's file sharing list: Docker -> Preferences -> Resources -> File Sharing.
 
+## Pull Request Standards
+
+Every PR must include a comment explaining how to verify each acceptance criterion from `documentation/implementation_plan.md`. Include runnable commands wherever possible (e.g. pytest invocations, curl commands, short scripts). The goal is that a reviewer can copy-paste the commands and confirm the criteria are met without reading the implementation.
+
 ## Development Principles
 
 - Start minimal. The MVP is a text chat with checklist-based feedback. No auth, no payments, no analytics, no voice.
