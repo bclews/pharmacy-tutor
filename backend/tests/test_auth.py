@@ -15,6 +15,10 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 
 import pytest
+import pytest_asyncio
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
+from fastapi.testclient import TestClient
 
 # Set up temp database before importing app modules
 _tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -25,10 +29,8 @@ os.environ["INVITE_CODES"] = "beta1,beta2,beta3"
 os.environ["ANTHROPIC_API_KEY"] = "test-key"
 
 from app import database as db  # noqa: E402
+from app.dependencies import require_auth  # noqa: E402
 from app.rate_limit import limiter  # noqa: E402
-
-import pytest_asyncio  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -100,75 +102,55 @@ def test_nonexistent_code_same_error_as_wrong_code(client):
 # --- Token works as Bearer auth ---
 
 
-def test_token_works_for_protected_endpoint(client):
+async def test_token_works_for_protected_endpoint(client):
     """A valid token should be stored and retrievable."""
     resp = client.post("/api/auth/verify", json={"invite_code": "beta1"})
     token = resp.json()["token"]
 
-    import asyncio
-    token_data = asyncio.run(db.get_token(token))
+    token_data = await db.get_token(token)
     assert token_data is not None
     assert token_data["invite_code"] == "beta1"
 
 
-def test_require_auth_dependency_accepts_valid_token(client):
+async def test_require_auth_dependency_accepts_valid_token(client):
     """Auth dependency should accept a valid token."""
     resp = client.post("/api/auth/verify", json={"invite_code": "beta1"})
     token = resp.json()["token"]
 
-    from app.dependencies import require_auth
-    from fastapi.security import HTTPAuthorizationCredentials
-    import asyncio
-
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
-    result = asyncio.run(require_auth(creds))
+    result = await require_auth(creds)
     assert result["invite_code"] == "beta1"
 
 
 # --- Expired token returns 401 ---
 
 
-def test_expired_token_not_accepted(client):
+async def test_expired_token_not_accepted(client):
     """An expired token should be rejected by the auth dependency."""
-    import asyncio
-
     past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-    asyncio.run(db.create_token("expired-tok", "beta1", past))
-
-    from app.dependencies import require_auth
-    from fastapi.security import HTTPAuthorizationCredentials
-    from fastapi import HTTPException
+    await db.create_token("expired-tok", "beta1", past)
 
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="expired-tok")
     with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(require_auth(creds))
+        await require_auth(creds)
     assert exc_info.value.status_code == 401
 
 
 # --- Missing/malformed Authorization header returns 401 ---
 
 
-def test_missing_auth_header_rejected(client):
+async def test_missing_auth_header_rejected():
     """Auth dependency should reject missing credentials."""
-    from app.dependencies import require_auth
-    from fastapi import HTTPException
-    import asyncio
-
     with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(require_auth(None))
+        await require_auth(None)
     assert exc_info.value.status_code == 401
 
 
-def test_invalid_token_rejected(client):
+async def test_invalid_token_rejected():
     """Auth dependency should reject tokens that don't exist."""
-    from app.dependencies import require_auth
-    from fastapi.security import HTTPAuthorizationCredentials
-    from fastapi import HTTPException
-    import asyncio
-
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="nonexistent-token")
     with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(require_auth(creds))
+        await require_auth(creds)
     assert exc_info.value.status_code == 401
 
 
@@ -216,49 +198,38 @@ def test_invite_code_exactly_50_chars_allowed(client):
 # --- Invite code seeding ---
 
 
-def test_invite_codes_seeded_on_startup(client):
+async def test_invite_codes_seeded_on_startup():
     """Invite codes from env var should be in the database."""
-    import asyncio
-    assert asyncio.run(db.verify_invite_code("beta1")) is True
-    assert asyncio.run(db.verify_invite_code("beta2")) is True
-    assert asyncio.run(db.verify_invite_code("beta3")) is True
+    assert await db.verify_invite_code("beta1") is True
+    assert await db.verify_invite_code("beta2") is True
+    assert await db.verify_invite_code("beta3") is True
 
 
-def test_seed_does_not_duplicate(client):
+async def test_seed_does_not_duplicate():
     """Calling seed again should not add duplicates."""
-    import asyncio
+    await db.seed_invite_codes()
 
-    asyncio.run(db.seed_invite_codes())
-    conn_coro = db.get_db()
-    conn = asyncio.run(conn_coro)
-
-    async def count_codes():
-        c = await db.get_db()
-        try:
-            cursor = await c.execute("SELECT COUNT(*) FROM invite_codes")
-            row = await cursor.fetchone()
-            return row[0]
-        finally:
-            await c.close()
-
-    count = asyncio.run(count_codes())
-    assert count == 3
+    conn = await db.get_db()
+    try:
+        cursor = await conn.execute("SELECT COUNT(*) FROM invite_codes")
+        row = await cursor.fetchone()
+        assert row[0] == 3
+    finally:
+        await conn.close()
 
 
 # --- Token cleanup ---
 
 
-def test_delete_expired_tokens(client):
+async def test_delete_expired_tokens():
     """Expired tokens should be cleaned up."""
-    import asyncio
-
     past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-    asyncio.run(db.create_token("cleanup-tok", "beta1", past))
+    await db.create_token("cleanup-tok", "beta1", past)
 
-    deleted = asyncio.run(db.delete_expired_tokens())
+    deleted = await db.delete_expired_tokens()
     assert deleted >= 1
 
-    assert asyncio.run(db.get_token("cleanup-tok")) is None
+    assert await db.get_token("cleanup-tok") is None
 
 
 # --- Health endpoint remains unprotected ---
