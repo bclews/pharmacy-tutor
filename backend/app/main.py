@@ -10,6 +10,7 @@ from app.database import init_db, seed_invite_codes
 from app.dependencies import require_auth
 from app.rate_limit import limiter
 from app.scenarios import list_scenarios, load_templates
+from app.sessions import router as sessions_router
 
 
 @asynccontextmanager
@@ -41,6 +42,7 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
 
 
 app.include_router(auth_router)
+app.include_router(sessions_router)
 
 scenarios_router = APIRouter(prefix="/api", tags=["scenarios"])
 
