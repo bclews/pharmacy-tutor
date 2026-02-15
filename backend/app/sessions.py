@@ -6,6 +6,7 @@ Handles the session lifecycle and LLM-powered patient conversation.
 
 import asyncio
 import json
+import logging
 from datetime import datetime, timezone
 
 import anthropic
@@ -23,6 +24,8 @@ from app.database import (
 from app.dependencies import require_auth
 from app.rate_limit import limiter
 from app.scenarios import build_simulation_prompt, get_template, select_persona
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -162,10 +165,16 @@ async def _call_llm_with_retry(system_prompt: str, messages: list[dict]) -> str:
             return response.content[0].text
         except anthropic.APIConnectionError as e:
             last_error = e
+            logger.warning("LLM connection error (attempt %d): %s", attempt + 1, e)
         except anthropic.APIStatusError as e:
             if e.status_code in TRANSIENT_STATUS_CODES:
                 last_error = e
+                logger.warning(
+                    "LLM transient error %d (attempt %d): %s",
+                    e.status_code, attempt + 1, e,
+                )
             else:
+                logger.error("LLM non-transient error %d: %s", e.status_code, e)
                 raise
 
         if attempt < MAX_RETRIES:
@@ -225,7 +234,8 @@ async def create_new_session(
     greeting_messages = [{"role": "user", "content": GREETING_META_INSTRUCTION}]
     try:
         greeting = await _call_llm_with_retry(system_prompt, greeting_messages)
-    except Exception:
+    except Exception as e:
+        logger.error("Failed to generate patient greeting: %s", e)
         raise HTTPException(
             status_code=502,
             detail="Failed to generate patient greeting",
