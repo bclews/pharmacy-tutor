@@ -1,0 +1,30 @@
+[
+  {
+    "role": "PATIENT",
+    "content": "*walks up to the counter looking a bit tired*\n\nG'day! I've had this headache since this morning and was hoping you could help me out with something for it. Just want to get rid of it so I can head home and relax."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Hi, what can I do for you?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shifts slightly, looking tired*\n\nOh, I just mentioned it - I've had this headache going since this morning. Was wondering if you've got something that might help? Been a long day and I'd really like to sort it out."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Right, a headache. I'd recommend some ibuprofen \u2014 it should do the trick."
+  },
+  {
+    "role": "PATIENT",
+    "content": "Oh, should I tell you a bit about myself first? I just want to make sure whatever you give me is the right thing.\n\n*looks a bit concerned*\n\nI mean, I don't want to take something that might not be suitable for me or anything like that."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Just take two tablets with food. You should be fine."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*looks a bit uncertain*\n\nHang on, are you sure that's right for me though? I mean, you don't know anything about me yet. What if I'm allergic to something or it doesn't mix with other things I might be taking? \n\n*shifts weight from one foot to the other*\n\nI just want to be safe about it, you know?"
+  }
+]
