@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/pages/ChatPage.tsx","./src/pages/EntryPage.tsx","./src/pages/FeedbackPage.tsx","./src/pages/ScenariosPage.tsx"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts","./src/components/ProtectedRoute.tsx","./src/context/AuthContext.tsx","./src/pages/ChatPage.tsx","./src/pages/EntryPage.tsx","./src/pages/FeedbackPage.tsx","./src/pages/ScenariosPage.tsx"],"version":"5.9.3"}
