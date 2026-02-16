@@ -4,7 +4,7 @@
 
 Pharmacy Tutor is an AI-powered patient simulator for Australian pharmacy students. It provides realistic OTC (over-the-counter) counselling role-plays with structured evaluation against Pharmacy Board of Australia (PBA) competency standards.
 
-**Status:** Active development (Step 1 scaffolding complete).
+**Status:** Active development (Step 10 complete: feedback page with evaluation display and flag submission).
 
 ## Key Architecture Decisions
 
