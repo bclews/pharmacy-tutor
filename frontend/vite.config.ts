@@ -1,6 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// In Docker Compose the backend service is reachable at "backend:8000".
+// For local (non-Docker) development, override via BACKEND_URL env var.
+const backendTarget = process.env.BACKEND_URL || "http://backend:8000";
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -8,7 +12,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://backend:8000",
+        target: backendTarget,
         changeOrigin: true,
       },
     },
