@@ -406,8 +406,9 @@ class TestBuildSimulationPrompt:
     def test_prompt_contains_disclosure_rules(self):
         tmpl, persona = self._get_template_and_persona()
         prompt = build_simulation_prompt(tmpl, persona)
-        assert "DISCLOSURE RULES" in prompt
-        assert "volunteer" in prompt.lower()
+        assert "WHAT YOU SAY WHEN YOU FIRST WALK UP" in prompt
+        assert "WHAT YOU ONLY SHARE IF DIRECTLY ASKED" in prompt
+        assert "naturally mention" in prompt.lower()
         assert "directly asked" in prompt.lower()
 
     def test_prompt_contains_safety_catches(self):
@@ -464,15 +465,18 @@ class TestBuildSimulationPrompt:
             persona = tmpl["personas"][0]
             prompt = build_simulation_prompt(tmpl, persona)
             assert "You are a simulated pharmacy patient" in prompt
-            assert "DISCLOSURE RULES" in prompt
+            assert "WHAT YOU SAY WHEN YOU FIRST WALK UP" in prompt
+            assert "WHAT YOU ONLY SHARE IF DIRECTLY ASKED" in prompt
             assert "SAFETY CATCHES" in prompt
             assert "BEHAVIOUR RULES" in prompt
+            assert "WHAT YOU MUST NEVER DO" in prompt
 
     def test_prompt_no_medications(self):
-        """Template with empty medications list shows 'None'."""
+        """Template with empty medications list shows patient-friendly 'None'."""
         tmpl, persona = self._get_template_and_persona("PAIN-001-SIMPLE")
         prompt = build_simulation_prompt(tmpl, persona)
         assert "medications: None" in prompt
+        assert "not taking any regular medications" in prompt
 
     def test_prompt_with_medications(self):
         """Template with medications includes drug names."""
