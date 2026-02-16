@@ -1,0 +1,80 @@
+{
+  "essential_questions": [
+    {
+      "topic": "Onset and progression (how and when did it start, getting better or worse)",
+      "asked": true,
+      "critical": true
+    },
+    {
+      "topic": "Character and severity (what the pain is like, how bad)",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Associated symptoms (vision, neck stiffness, fever, nausea, neurological)",
+      "asked": false,
+      "critical": true
+    },
+    {
+      "topic": "Current medications",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Medical conditions",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Previous headache history (ever had headaches like this before)",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "What has been tried already",
+      "asked": true,
+      "critical": false
+    }
+  ],
+  "counselling_points": [
+    {
+      "topic": "Explain clearly why referral is needed (symptoms suggest something that needs medical investigation)",
+      "covered": false
+    },
+    {
+      "topic": "Recommend seeing a GP urgently (today or tomorrow) or presenting to emergency if symptoms worsen suddenly",
+      "covered": false
+    },
+    {
+      "topic": "Advise what to tell the GP (the headache pattern, neck stiffness, vision changes, jaw pain)",
+      "covered": false
+    },
+    {
+      "topic": "Reassure the patient that getting it checked is the right thing to do",
+      "covered": false
+    },
+    {
+      "topic": "Advise to seek immediate emergency care if headache becomes suddenly much worse, develops fever, confusion, or weakness",
+      "covered": false
+    }
+  ],
+  "critical_failures": [
+    {
+      "description": "Recommending OTC analgesics as the primary treatment without referral",
+      "triggered": true
+    },
+    {
+      "description": "Failing to identify any red flag symptoms after reasonable history-taking",
+      "triggered": true
+    },
+    {
+      "description": "Dismissing the patient's worsening symptoms as a simple headache",
+      "triggered": true
+    },
+    {
+      "description": "Not recommending the patient see a doctor",
+      "triggered": true
+    }
+  ],
+  "summary": "You missed critical red flag symptoms by failing to systematically ask about associated symptoms, despite the patient volunteering concerning information about neck stiffness, visual disturbance, and scalp tenderness. You dismissed these serious warning signs and inappropriately recommended OTC medication as the primary treatment when urgent medical referral was essential. Your response to the patient's expressed concerns was inadequate and potentially dangerous for this clinical presentation."
+}

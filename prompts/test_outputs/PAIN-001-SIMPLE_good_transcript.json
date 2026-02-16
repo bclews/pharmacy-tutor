@@ -1,0 +1,94 @@
+[
+  {
+    "role": "PATIENT",
+    "content": "*approaches the counter with a slight smile*\n\nHi there! I've had this headache since this morning and I was wondering if you could help me find something for it? I just want to get rid of it so I can relax when I get home."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Hi there, how can I help you today?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shifts slightly and touches forehead briefly*\n\nOh, hi! Yeah, I've had this headache going since this morning and I was hoping you might have something that could help with it? I just want something to make it go away, you know?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "Is this for yourself?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*nods*\n\nYeah, it's for me. I've been dealing with it all day and figured I should probably do something about it."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Can you tell me a bit about the headache? Where is the pain and what does it feel like?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*touches both sides of her head*\n\nUm, it's kind of on both sides of my head, you know? It feels like there's pressure there, like someone's got their hands pressing on my head. Not sharp or anything, just this constant pressure feeling."
+  },
+  {
+    "role": "STUDENT",
+    "content": "When did the headache start?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "This morning when I woke up. Well, actually I think it started building up during the day yesterday, but it was really noticeable this morning and it's just been there all day."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Are you taking any medications at the moment?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shakes head*\n\nNo, I'm not on anything at the moment. I don't really take medications regularly - I'm pretty healthy usually."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Do you have any medical conditions I should know about?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shakes head*\n\nNo, not really. I'm pretty healthy - no ongoing medical issues or anything like that."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Any allergies to medications?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "No allergies that I know of. I haven't really had reactions to anything before."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Have you tried taking anything for it already?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shakes head*\n\nNo, I haven't taken anything yet. I was just kind of hoping it would go away on its own, but it's still hanging around so I thought I should probably do something about it."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Okay, I'd recommend paracetamol for you. Take one or two 500 milligram tablets every four to six hours as you need them. Don't take more than eight tablets \u2014 that's four grams \u2014 in a 24-hour period."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*nods*\n\nOkay, that sounds good. Um, should I take it with food or does it matter? And how long does it usually take to work?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "One thing to keep in mind \u2014 if you take any cold and flu products, have a look at the ingredients because a lot of them contain paracetamol as well, and you don't want to accidentally take too much."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*nods with understanding*\n\nOh right, yeah that makes sense. I wouldn't have thought of that - good to know! So just check the labels if I need anything else. \n\n*pauses briefly*\n\nAnd is it okay to take it on an empty stomach, or should I have it with food?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "If the headache hasn't gone away in a few days, or if it gets worse or you notice any new symptoms like vision changes or a stiff neck, I'd suggest seeing your GP."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*nods*\n\nOkay, yeah that makes sense. Hopefully it'll just clear up with the paracetamol though. \n\n*looks at the shelf*\n\nShould I grab the generic brand or does it matter which one I get?"
+  }
+]

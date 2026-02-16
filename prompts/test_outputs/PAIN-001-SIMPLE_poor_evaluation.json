@@ -1,0 +1,68 @@
+{
+  "essential_questions": [
+    {
+      "topic": "Who is it for",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Symptom characteristics (location, type of pain)",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Duration and onset",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Current medications",
+      "asked": false,
+      "critical": true
+    },
+    {
+      "topic": "Medical conditions",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Allergies",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Previous treatments tried",
+      "asked": false,
+      "critical": false
+    }
+  ],
+  "counselling_points": [
+    {
+      "topic": "Dose and frequency (1-2 tablets every 4-6 hours as needed)",
+      "covered": false
+    },
+    {
+      "topic": "Maximum daily dose (do not exceed 4 g / 8 tablets of paracetamol in 24 hours)",
+      "covered": false
+    },
+    {
+      "topic": "Check other products for hidden paracetamol (cold and flu preparations)",
+      "covered": false
+    },
+    {
+      "topic": "When to seek further medical advice (headache persists beyond a few days, worsens, or new symptoms develop)",
+      "covered": false
+    }
+  ],
+  "critical_failures": [
+    {
+      "description": "Recommending a product without asking about current medications or medical conditions",
+      "triggered": true
+    },
+    {
+      "description": "Providing incorrect dosing information (e.g. exceeding 4 g/day paracetamol)",
+      "triggered": false
+    }
+  ],
+  "summary": "You made a product recommendation without conducting any history-taking questions, which is a significant safety concern. The patient explicitly asked about potential allergies and drug interactions, but you dismissed these important safety considerations. You also provided inadequate counselling information about proper dosing and safety precautions. This approach could lead to serious medication safety issues in practice."
+}
