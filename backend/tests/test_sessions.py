@@ -1197,3 +1197,293 @@ class TestStreamingErrors:
         error_events = [e for e in events if e["event"] == "error"]
         assert len(error_events) == 1
         assert "error" in error_events[0]["data"]
+
+
+# ---------------------------------------------------------------------------
+# POST /api/sessions/:id/flag — flag system (Step 7)
+# ---------------------------------------------------------------------------
+
+
+class TestFlagMessage:
+    @pytest.mark.asyncio
+    async def test_can_flag_message_with_comment(self):
+        """Can flag a message with a comment."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+                session_id = session["session_id"]
+
+                # Flag the patient greeting (index 0)
+                resp = await client.post(
+                    f"/api/sessions/{session_id}/flag",
+                    json={
+                        "message_index": 0,
+                        "comment": "This response was medically inaccurate",
+                    },
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["session_id"] == session_id
+        assert data["message_index"] == 0
+        assert data["comment"] == "This response was medically inaccurate"
+        assert "id" in data
+        assert "created_at" in data
+
+    @pytest.mark.asyncio
+    async def test_can_flag_message_without_comment(self):
+        """Can flag a message without a comment."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+                session_id = session["session_id"]
+
+                resp = await client.post(
+                    f"/api/sessions/{session_id}/flag",
+                    json={"message_index": 0},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["comment"] is None
+        assert data["message_index"] == 0
+
+    @pytest.mark.asyncio
+    async def test_invalid_message_index_negative(self):
+        """Negative message_index returns 400."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+
+                resp = await client.post(
+                    f"/api/sessions/{session['session_id']}/flag",
+                    json={"message_index": -1},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_invalid_message_index_out_of_bounds(self):
+        """message_index beyond transcript length returns 400."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+
+                # Transcript has 1 message (greeting), so index 1 is out of bounds
+                resp = await client.post(
+                    f"/api/sessions/{session['session_id']}/flag",
+                    json={"message_index": 1},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_sixth_flag_returns_429(self):
+        """6th flag on the same session returns 429."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+                session_id = session["session_id"]
+
+                # Create 5 flags (the limit)
+                for i in range(5):
+                    resp = await client.post(
+                        f"/api/sessions/{session_id}/flag",
+                        json={"message_index": 0, "comment": f"Flag {i+1}"},
+                        headers={"Authorization": f"Bearer {token}"},
+                    )
+                    assert resp.status_code == 200, f"Flag {i+1} should succeed"
+
+                # 6th flag should fail
+                resp = await client.post(
+                    f"/api/sessions/{session_id}/flag",
+                    json={"message_index": 0, "comment": "One too many"},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 429
+
+    @pytest.mark.asyncio
+    async def test_html_in_comment_is_stripped(self):
+        """HTML tags in comment are stripped."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+
+                resp = await client.post(
+                    f"/api/sessions/{session['session_id']}/flag",
+                    json={
+                        "message_index": 0,
+                        "comment": "<script>alert('xss')</script>This was <b>wrong</b>",
+                    },
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "<script>" not in data["comment"]
+        assert "<b>" not in data["comment"]
+        assert "alert('xss')" in data["comment"]
+        assert "This was wrong" in data["comment"]
+
+    @pytest.mark.asyncio
+    async def test_comment_over_500_chars_returns_400(self):
+        """Comment > 500 chars returns 400."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+
+                resp = await client.post(
+                    f"/api/sessions/{session['session_id']}/flag",
+                    json={
+                        "message_index": 0,
+                        "comment": "x" * 501,
+                    },
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_comment_exactly_500_chars_allowed(self):
+        """Comment of exactly 500 chars should be accepted."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+
+                resp = await client.post(
+                    f"/api/sessions/{session['session_id']}/flag",
+                    json={
+                        "message_index": 0,
+                        "comment": "x" * 500,
+                    },
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_requires_auth(self):
+        """Flag endpoint requires authentication."""
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post(
+                "/api/sessions/some-id/flag",
+                json={"message_index": 0},
+            )
+        assert resp.status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_nonexistent_session_returns_404(self):
+        """Flagging a non-existent session returns 404."""
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            token = await _get_token(client)
+            resp = await client.post(
+                "/api/sessions/nonexistent-id/flag",
+                json={"message_index": 0},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        assert resp.status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_wrong_token_returns_404(self):
+        """Flagging a session owned by a different token returns 404."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token1 = await _get_token(client)
+                session = await _create_session(client, token1)
+
+                resp2 = await client.post(
+                    "/api/auth/verify", json={"invite_code": "beta2"}
+                )
+                token2 = resp2.json()["token"]
+
+                resp = await client.post(
+                    f"/api/sessions/{session['session_id']}/flag",
+                    json={"message_index": 0},
+                    headers={"Authorization": f"Bearer {token2}"},
+                )
+
+        assert resp.status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_flag_stored_in_database(self):
+        """Flag should be persisted in the database."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+                session_id = session["session_id"]
+
+                await client.post(
+                    f"/api/sessions/{session_id}/flag",
+                    json={"message_index": 0, "comment": "Stored flag"},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        flags = await db.get_flags_for_session(session_id)
+        assert len(flags) == 1
+        assert flags[0]["message_index"] == 0
+        assert flags[0]["comment"] == "Stored flag"
+
+    @pytest.mark.asyncio
+    async def test_flag_limit_per_session_not_global(self):
+        """Flag limit is per session, not global. Different sessions have independent limits."""
+        mock_client = _make_mock_client()
+        with patch("app.sessions._get_client", return_value=mock_client):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session1 = await _create_session(client, token, "PAIN-001-SIMPLE")
+                session2 = await _create_session(client, token, "PAIN-002-WARFARIN")
+
+                # Fill up flags on session 1
+                for i in range(5):
+                    resp = await client.post(
+                        f"/api/sessions/{session1['session_id']}/flag",
+                        json={"message_index": 0},
+                        headers={"Authorization": f"Bearer {token}"},
+                    )
+                    assert resp.status_code == 200
+
+                # Session 2 should still accept flags
+                resp = await client.post(
+                    f"/api/sessions/{session2['session_id']}/flag",
+                    json={"message_index": 0},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 200
