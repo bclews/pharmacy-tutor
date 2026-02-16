@@ -81,6 +81,7 @@ Pharmacy Tutor provides realistic OTC (over-the-counter) counselling role-plays 
 ## Tech Stack
 
 ### Backend
+
 - **Python 3.12** with **FastAPI** (async web framework)
 - **SQLite** (zero-config database, sufficient for beta scale)
 - **Anthropic Claude** (`claude-sonnet-4-20250514`) for patient simulation and evaluation
@@ -89,12 +90,14 @@ Pharmacy Tutor provides realistic OTC (over-the-counter) counselling role-plays 
 - **PyYAML** for template parsing
 
 ### Frontend
+
 - **React 18** with **TypeScript**
 - **Vite** (build tool and dev server)
 - **Tailwind CSS** (utility-first styling)
 - **React Router** (client-side routing)
 
 ### Deployment (Production)
+
 - **Docker** + **Docker Compose** for containerization
 - **Caddy** reverse proxy with automatic HTTPS
 - VPS hosting (Hetzner, DigitalOcean, etc.)
@@ -111,23 +114,27 @@ Pharmacy Tutor provides realistic OTC (over-the-counter) counselling role-plays 
 ### First-Time Setup
 
 1. **Clone the repository**
+
    ```bash
    git clone https://github.com/bclews/pharmacy-tutor.git
    cd pharmacy-tutor
    ```
 
 2. **Set up environment variables**
+
    ```bash
    cp .env.example .env
    ```
 
    Edit `.env` and add your credentials:
+
    ```bash
    ANTHROPIC_API_KEY=sk-ant-...
    INVITE_CODES=beta1,beta2,beta3
    ```
 
 3. **Start the development environment**
+
    ```bash
    docker compose up
    ```
@@ -139,6 +146,7 @@ Pharmacy Tutor provides realistic OTC (over-the-counter) counselling role-plays 
    - Set up hot-reload for both services
 
 4. **Verify the backend is running**
+
    ```bash
    curl http://localhost:8000/api/health
    # Should return: {"status":"ok"}
@@ -164,21 +172,25 @@ If you see "mounts denied" errors on first run, add the project directory to Doc
 The backend has comprehensive test coverage for auth, database, scenarios, sessions, and evaluation.
 
 **Run all backend tests:**
+
 ```bash
 docker compose exec backend pytest
 ```
 
 **Run a specific test file:**
+
 ```bash
 docker compose exec backend pytest tests/test_auth.py
 ```
 
 **Run with verbose output:**
+
 ```bash
 docker compose exec backend pytest -v
 ```
 
 **Run tests with coverage:**
+
 ```bash
 docker compose exec backend pytest --cov=app --cov-report=term-missing
 ```
@@ -267,6 +279,7 @@ pharmacy-tutor/
 ### Daily Development
 
 1. **Start the environment**
+
    ```bash
    docker compose up
    ```
@@ -277,11 +290,13 @@ pharmacy-tutor/
    - Templates: Edit YAML files in `templates/` — restart backend to reload
 
 3. **Run tests after changes**
+
    ```bash
    docker compose exec backend pytest
    ```
 
 4. **View logs**
+
    ```bash
    # All services
    docker compose logs -f
@@ -296,12 +311,14 @@ pharmacy-tutor/
 ### Common Tasks
 
 **Reset the database:**
+
 ```bash
 rm data/pharmacy_tutor.db
 docker compose restart backend
 ```
 
 **Rebuild containers after dependency changes:**
+
 ```bash
 docker compose down
 docker compose build
@@ -309,11 +326,13 @@ docker compose up
 ```
 
 **Access the backend container shell:**
+
 ```bash
 docker compose exec backend sh
 ```
 
 **Access the frontend container shell:**
+
 ```bash
 docker compose exec frontend sh
 ```
@@ -333,10 +352,12 @@ docker compose exec frontend sh
 ## API Endpoints
 
 ### Public Endpoints
+
 - `GET /api/health` — Health check (no auth required)
 - `POST /api/auth/verify` — Verify invite code, receive auth token
 
 ### Authenticated Endpoints
+
 All require `Authorization: Bearer <token>` header:
 
 - `GET /api/scenarios` — List available scenarios
@@ -346,29 +367,3 @@ All require `Authorization: Bearer <token>` header:
 - `POST /api/sessions/:id/end` — End session and trigger evaluation
 - `GET /api/sessions/:id/feedback` — Get evaluation results
 - `POST /api/sessions/:id/flag` — Flag a patient response as inaccurate
-
----
-
-## Contributing
-
-This is currently a solo project for beta validation. Contributions are not being accepted at this time, but feel free to fork the project for your own use.
-
-If you find a bug or have a suggestion, please open an issue.
-
----
-
-## License
-
-**Proprietary** — All rights reserved.
-
-This software is not open source. The code is shared for review and collaboration purposes only. No license is granted for use, modification, or distribution without explicit written permission.
-
----
-
-## Contact
-
-**Project Owner:** Ben Lewis
-**Purpose:** Pharmacy student education and assessment
-**Target Market:** Australian universities and pharmacy students
-
-For access or inquiries, please contact the project owner.
