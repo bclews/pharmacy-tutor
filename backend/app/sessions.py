@@ -1,13 +1,16 @@
-"""Session management: create sessions, exchange messages, end sessions.
+"""Session management: create sessions, exchange messages, end sessions, flag messages.
 
-Step 5 of the implementation plan — the core patient simulation service.
-Handles the session lifecycle and LLM-powered patient conversation.
+Steps 5 and 7 of the implementation plan — the core patient simulation service
+and the flag system for reporting problematic messages.
 """
 
 import asyncio
+import html
 import json
 import logging
+import re
 from datetime import datetime, timezone
+from typing import Optional
 
 import anthropic
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -16,6 +19,8 @@ from pydantic import BaseModel, field_validator
 
 from app.config import settings
 from app.database import (
+    count_flags_for_session,
+    create_flag as db_create_flag,
     create_session as db_create_session,
     end_session as db_end_session,
     get_session as db_get_session,
@@ -34,6 +39,8 @@ logger = logging.getLogger(__name__)
 
 MAX_EXCHANGES = 20
 MAX_MESSAGE_LENGTH = 500
+MAX_FLAGS_PER_SESSION = 5
+MAX_COMMENT_LENGTH = 500
 MODEL = "claude-sonnet-4-20250514"
 GREETING_META_INSTRUCTION = (
     "Introduce yourself to the pharmacy student as if you've just walked up "
@@ -108,9 +115,31 @@ class MessageRequest(BaseModel):
         return v
 
 
+class FlagRequest(BaseModel):
+    message_index: int
+    comment: Optional[str] = None
+
+    @field_validator("comment")
+    @classmethod
+    def validate_comment(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if len(v) > MAX_COMMENT_LENGTH:
+            raise ValueError(
+                f"Comment must be {MAX_COMMENT_LENGTH} characters or fewer"
+            )
+        return v
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _strip_html(text: str) -> str:
+    """Remove HTML tags from text and unescape HTML entities."""
+    stripped = re.sub(r"<[^>]*>", "", text)
+    return html.unescape(stripped)
 
 
 def _contains_injection(text: str) -> bool:
@@ -440,4 +469,47 @@ async def get_feedback(
         "critical_failures": evaluation.get("critical_failures", []),
         "summary": evaluation.get("summary", ""),
         "correct_recommendation": correct_recommendation,
+    }
+
+
+@router.post("/sessions/{session_id}/flag")
+async def create_flag(
+    request: Request,
+    session_id: str,
+    body: FlagRequest,
+    token: dict = Depends(require_auth),
+):
+    """Flag a message in a session as problematic.
+
+    Rate limited to 5 flags per session total. HTML is stripped from comments.
+    """
+    session = await db_get_session(session_id)
+    if session is None or session["token_id"] != token["id"]:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    # Validate message_index is within transcript bounds
+    transcript = session["transcript"]
+    if body.message_index < 0 or body.message_index >= len(transcript):
+        raise HTTPException(status_code=400, detail="Invalid message index")
+
+    # Check flag limit per session
+    flag_count = await count_flags_for_session(session_id)
+    if flag_count >= MAX_FLAGS_PER_SESSION:
+        raise HTTPException(status_code=429, detail="Flag limit reached for this session")
+
+    # Strip HTML from comment if present
+    comment = _strip_html(body.comment) if body.comment is not None else None
+
+    flag = await db_create_flag(
+        session_id=session_id,
+        message_index=body.message_index,
+        comment=comment,
+    )
+
+    return {
+        "id": flag["id"],
+        "session_id": flag["session_id"],
+        "message_index": flag["message_index"],
+        "comment": flag["comment"],
+        "created_at": flag["created_at"],
     }
