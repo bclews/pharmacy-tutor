@@ -9,10 +9,23 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
+const TOKEN_KEY = "auth_token";
 
-  const clearToken = useCallback(() => setToken(null), []);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [token, setTokenState] = useState<string | null>(() => {
+    return sessionStorage.getItem(TOKEN_KEY);
+  });
+
+  const setToken = useCallback((t: string | null) => {
+    setTokenState(t);
+    if (t) {
+      sessionStorage.setItem(TOKEN_KEY, t);
+    } else {
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+  }, []);
+
+  const clearToken = useCallback(() => setToken(null), [setToken]);
 
   useEffect(() => {
     registerClearToken(clearToken);
