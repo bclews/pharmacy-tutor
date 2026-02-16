@@ -1,0 +1,46 @@
+[
+  {
+    "role": "PATIENT",
+    "content": "*walks up to the counter with a slightly tired expression*\n\nG'day. Look, I've had this headache hanging around for a couple of days now and I was hoping to get something for it. Just want to make sure I get the right thing, you know?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "G'day, what can I help you with?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shifts slightly, looking a bit impatient*\n\nYeah, like I said - got this headache that's been going on for a couple of days now. Just want something to help with it. What've you got that might do the trick?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "How long have you had the headache?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "About two days now. Started up when I was helping my mate with some renovations around his place - bit of bending and that sort of work, you know?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "Right. I'd suggest some ibuprofen \u2014 it's great for headaches. Take two tablets three times a day with food."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*pauses and looks concerned*\n\nOh, I should probably mention \u2014 I take warfarin every day for my heart. Is that still okay with what you're suggesting?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "Oh, you're on warfarin? Sorry, I should have asked about that first. In that case, let me suggest paracetamol instead."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*nods, looking relieved*\n\nYeah, right. That sounds better. The wife usually sorts all this out for me, but she's not here today. How do I take the paracetamol then? And is it safe with the warfarin?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "Take one or two tablets every four to six hours, and don't take more than eight in a day."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*nods*\n\nRight, one or two every four to six hours, max eight a day. Got it. And that's definitely safe with the warfarin? Just want to be sure - don't want to mess around with the ticker, you know?"
+  }
+]

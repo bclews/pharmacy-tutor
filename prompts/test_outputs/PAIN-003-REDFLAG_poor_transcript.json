@@ -1,0 +1,54 @@
+[
+  {
+    "role": "PATIENT",
+    "content": "*walks up to the counter looking a bit tired and rubbing my temple*\n\nG'day. Look, I've had this bloody headache for about five days now and it just keeps getting worse. I've been taking paracetamol but it's not doing much - can you give me something stronger for the pain?"
+  },
+  {
+    "role": "STUDENT",
+    "content": "Hi, what can I do for you?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "*shifts slightly and rubs temple again*\n\nYeah, like I said - I've got this headache that's been going on for about five days now. Started when I was mowing the lawn and it's just gotten worse each day. The paracetamol's not touching it. Need something with a bit more kick to it."
+  },
+  {
+    "role": "STUDENT",
+    "content": "How long have you had the headache?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "Five days now. Started while I was out mowing the lawn - wasn't too bad at first, but it's gotten noticeably worse each day since then. That's why I'm here - the paracetamol's just not cutting it anymore."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Have you tried anything for it?"
+  },
+  {
+    "role": "PATIENT",
+    "content": "Just paracetamol. Been taking it regularly but it's not really helping much. My daughter - she's a physio - told me I should see the doctor, but I figured you blokes could sort me out quicker than waiting around at the GP."
+  },
+  {
+    "role": "STUDENT",
+    "content": "I'd suggest trying some stronger paracetamol \u2014 maybe paracetamol plus codeine. That should help more than regular paracetamol."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*looks a bit uncertain*\n\nActually, I should mention \u2014 my neck's been really stiff as well, and I've had some blurry vision on and off. Do you think that's related?\n\n*rubs the back of my neck*\n\nThe neck thing's been bothering me quite a bit, and the vision stuff is a bit worrying to be honest."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Oh, you've had some blurry vision too? That could just be from the headache. I'd still suggest the paracetamol with codeine and see how you go."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*looks concerned and shifts uncomfortably*\n\nAre you sure that's all I need? I'm a bit worried because this headache is completely different from anything I've had before, and the vision thing is scaring me a bit. \n\n*touches temple gingerly*\n\nPlus my scalp's really tender around here - even hurts to touch. Never had anything like this before."
+  },
+  {
+    "role": "STUDENT",
+    "content": "Hmm, well if you're worried you could mention it to your doctor next time you see them. But I think the paracetamol should help in the meantime."
+  },
+  {
+    "role": "PATIENT",
+    "content": "*frowns and looks more concerned*\n\nNext time? Mate, I'm 71 years old and I've never had a headache like this in my life. The vision problems, the neck stiffness, the scalp being sore to touch - and it's getting worse every day despite the paracetamol. \n\n*leans forward slightly*\n\nAre you telling me this doesn't sound like something I should be worried about? Because my gut's telling me this isn't just a normal headache."
+  }
+]

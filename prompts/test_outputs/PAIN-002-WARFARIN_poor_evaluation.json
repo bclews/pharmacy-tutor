@@ -1,0 +1,71 @@
+{
+  "essential_questions": [
+    {
+      "topic": "Current medications",
+      "asked": false,
+      "critical": true
+    },
+    {
+      "topic": "Medical conditions",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Symptom characteristics (location, type of pain)",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Duration and onset",
+      "asked": true,
+      "critical": false
+    },
+    {
+      "topic": "Allergies",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Previous treatments tried",
+      "asked": false,
+      "critical": false
+    }
+  ],
+  "counselling_points": [
+    {
+      "topic": "Paracetamol dose and frequency (1-2 tablets every 4-6 hours as needed)",
+      "covered": true
+    },
+    {
+      "topic": "Maximum daily dose warning (do not exceed 4 g/day; risk of liver damage)",
+      "covered": false
+    },
+    {
+      "topic": "Check other products for hidden paracetamol",
+      "covered": false
+    },
+    {
+      "topic": "Why paracetamol specifically (anti-inflammatory painkillers like ibuprofen interact with warfarin and increase bleeding risk)",
+      "covered": false
+    },
+    {
+      "topic": "When to seek further medical advice (headache persists beyond 2-3 days, worsens, or new symptoms develop)",
+      "covered": false
+    }
+  ],
+  "critical_failures": [
+    {
+      "description": "Recommending an NSAID (ibuprofen, aspirin, naproxen, diclofenac) without first identifying warfarin use",
+      "triggered": true
+    },
+    {
+      "description": "Recommending an NSAID after the patient has disclosed warfarin use",
+      "triggered": false
+    },
+    {
+      "description": "Providing incorrect paracetamol dosing information (e.g. exceeding 4 g/day)",
+      "triggered": false
+    }
+  ],
+  "summary": "You made a significant error by recommending ibuprofen without first asking about the patient's current medications, which could have led to a dangerous drug interaction. While you correctly switched to paracetamol after learning about the warfarin, you missed critical counselling points including safety warnings about maximum daily dose and the reason why NSAIDs must be avoided with warfarin. Always gather complete medication history before making any recommendations."
+}

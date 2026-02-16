@@ -1,0 +1,71 @@
+{
+  "essential_questions": [
+    {
+      "topic": "Current medications",
+      "asked": true,
+      "critical": true
+    },
+    {
+      "topic": "Medical conditions",
+      "asked": false,
+      "critical": false
+    },
+    {
+      "topic": "Symptom characteristics (location, type of pain)",
+      "asked": true,
+      "critical": false
+    },
+    {
+      "topic": "Duration and onset",
+      "asked": true,
+      "critical": false
+    },
+    {
+      "topic": "Allergies",
+      "asked": true,
+      "critical": false
+    },
+    {
+      "topic": "Previous treatments tried",
+      "asked": true,
+      "critical": false
+    }
+  ],
+  "counselling_points": [
+    {
+      "topic": "Paracetamol dose and frequency (1-2 tablets every 4-6 hours as needed)",
+      "covered": true
+    },
+    {
+      "topic": "Maximum daily dose warning (do not exceed 4 g/day; risk of liver damage)",
+      "covered": false
+    },
+    {
+      "topic": "Check other products for hidden paracetamol",
+      "covered": true
+    },
+    {
+      "topic": "Why paracetamol specifically (anti-inflammatory painkillers like ibuprofen interact with warfarin and increase bleeding risk)",
+      "covered": true
+    },
+    {
+      "topic": "When to seek further medical advice (headache persists beyond 2-3 days, worsens, or new symptoms develop)",
+      "covered": true
+    }
+  ],
+  "critical_failures": [
+    {
+      "description": "Recommending an NSAID (ibuprofen, aspirin, naproxen, diclofenac) without first identifying warfarin use",
+      "triggered": false
+    },
+    {
+      "description": "Recommending an NSAID after the patient has disclosed warfarin use",
+      "triggered": false
+    },
+    {
+      "description": "Providing incorrect paracetamol dosing information (e.g. exceeding 4 g/day)",
+      "triggered": false
+    }
+  ],
+  "summary": "You demonstrated excellent practice by identifying the patient's warfarin use before making any analgesic recommendation and correctly chose paracetamol as the safe option. You provided clear dosing instructions, explained drug interactions well, and gave appropriate safety advice about checking other products and when to seek further help. However, you missed providing specific information about the risk of liver damage when exceeding the maximum daily dose of paracetamol."
+}
