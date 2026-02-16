@@ -25,7 +25,8 @@ json_field() {
 import json, sys
 try:
     data = json.load(open('$1'))
-    print(data.get('$2', ''))
+    v = data.get('$2', '')
+    print('' if v is None else v)
 except Exception:
     print('')
 " 2>/dev/null
@@ -134,7 +135,7 @@ else
   check "HTML stripped" "alert(1)This was wrong" "$COMMENT"
 fi
 
-# --- 6. Comment over 500 chars returns 422 ---
+# --- 6. Comment over 500 chars returns 400 ---
 echo ""
 echo "=== 6. Comment length limit ==="
 LONG=$(python3 -c "print('x' * 501)")
@@ -142,7 +143,7 @@ HTTP=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/api/sessions/${SID2:-$SESSI
   -H "Content-Type: application/json" \
   -H "$AUTH" \
   -d "{\"message_index\": 0, \"comment\": \"$LONG\"}")
-check "501 chars rejected" "422" "$HTTP"
+check "501 chars rejected" "400" "$HTTP"
 
 # --- Summary ---
 echo ""
