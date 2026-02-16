@@ -757,7 +757,11 @@ class TestSendMessage:
     async def test_ended_session_rejects_messages(self):
         """A completed session should reject further messages with 400."""
         mock_client = _make_mock_client()
-        with patch("app.sessions._get_client", return_value=mock_client):
+        mock_eval = AsyncMock(return_value={"summary": "test"})
+        with (
+            patch("app.sessions._get_client", return_value=mock_client),
+            patch("app.sessions.evaluate_session", mock_eval),
+        ):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as client:
                 token = await _get_token(client)
@@ -912,9 +916,38 @@ class TestAutoEnd:
 class TestEndSession:
     @pytest.mark.asyncio
     async def test_can_end_active_session(self):
-        """Can end an active session."""
+        """Can end an active session (evaluation runs synchronously)."""
         mock_client = _make_mock_client()
-        with patch("app.sessions._get_client", return_value=mock_client):
+        mock_eval = AsyncMock(return_value={"summary": "test"})
+        with (
+            patch("app.sessions._get_client", return_value=mock_client),
+            patch("app.sessions.evaluate_session", mock_eval),
+        ):
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                token = await _get_token(client)
+                session = await _create_session(client, token)
+                session_id = session["session_id"]
+
+                resp = await client.post(
+                    f"/api/sessions/{session_id}/end",
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["status"] == "evaluated"
+        assert data["session_id"] == session_id
+
+    @pytest.mark.asyncio
+    async def test_end_returns_completed_if_evaluation_fails(self):
+        """If evaluation fails, session status stays completed."""
+        mock_client = _make_mock_client()
+        mock_eval = AsyncMock(side_effect=ValueError("bad JSON"))
+        with (
+            patch("app.sessions._get_client", return_value=mock_client),
+            patch("app.sessions.evaluate_session", mock_eval),
+        ):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as client:
                 token = await _get_token(client)
@@ -929,9 +962,7 @@ class TestEndSession:
         assert resp.status_code == 200
         data = resp.json()
         assert data["status"] == "completed"
-        assert data["session_id"] == session_id
 
-        # Verify in database
         db_session = await db.get_session(session_id)
         assert db_session["status"] == "completed"
         assert db_session["completed_at"] is not None
@@ -940,7 +971,11 @@ class TestEndSession:
     async def test_end_already_ended_returns_400(self):
         """Ending a session that's already completed returns 400."""
         mock_client = _make_mock_client()
-        with patch("app.sessions._get_client", return_value=mock_client):
+        mock_eval = AsyncMock(return_value={"summary": "test"})
+        with (
+            patch("app.sessions._get_client", return_value=mock_client),
+            patch("app.sessions.evaluate_session", mock_eval),
+        ):
             transport = ASGITransport(app=app)
             async with AsyncClient(transport=transport, base_url="http://test") as client:
                 token = await _get_token(client)
