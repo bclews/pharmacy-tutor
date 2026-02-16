@@ -22,6 +22,7 @@ from app.database import (
     update_session_transcript,
 )
 from app.dependencies import require_auth
+from app.evaluation import evaluate_session
 from app.rate_limit import limiter
 from app.scenarios import build_simulation_prompt, get_template, select_persona
 
@@ -376,7 +377,7 @@ async def end_session_endpoint(
     session_id: str,
     token: dict = Depends(require_auth),
 ):
-    """End an active session (sets status to completed)."""
+    """End an active session, run evaluation, return result."""
     session = await db_get_session(session_id)
     if session is None or session["token_id"] != token["id"]:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -386,4 +387,57 @@ async def end_session_endpoint(
 
     await db_end_session(session_id)
 
-    return {"status": "completed", "session_id": session_id}
+    # Run evaluation synchronously
+    template = get_template(session["scenario_id"])
+    if template is None:
+        logger.error(
+            "Template not found for evaluation: %s", session["scenario_id"]
+        )
+        return {"status": "completed", "session_id": session_id}
+
+    try:
+        evaluation = await evaluate_session(
+            session_id, session["transcript"], template
+        )
+    except Exception as e:
+        logger.error("Evaluation failed for session %s: %s", session_id, e)
+        # Session is still completed even if evaluation fails
+        return {"status": "completed", "session_id": session_id}
+
+    return {"status": "evaluated", "session_id": session_id}
+
+
+@router.get("/sessions/{session_id}/feedback")
+async def get_feedback(
+    session_id: str,
+    token: dict = Depends(require_auth),
+):
+    """Return evaluation feedback for a completed session.
+
+    Returns 404 if session status is not ``evaluated``. Returns the
+    structured evaluation JSON plus the correct recommendation from the
+    template. Does NOT return the raw evaluation prompt or template internals.
+    """
+    session = await db_get_session(session_id)
+    if session is None or session["token_id"] != token["id"]:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if session["status"] != "evaluated":
+        raise HTTPException(status_code=404, detail="Feedback not available")
+
+    template = get_template(session["scenario_id"])
+    correct_recommendation = ""
+    if template is not None:
+        correct_recommendation = " ".join(
+            str(template.get("correct_recommendation", "")).split()
+        )
+
+    evaluation = session["evaluation"]
+
+    return {
+        "essential_questions": evaluation.get("essential_questions", []),
+        "counselling_points": evaluation.get("counselling_points", []),
+        "critical_failures": evaluation.get("critical_failures", []),
+        "summary": evaluation.get("summary", ""),
+        "correct_recommendation": correct_recommendation,
+    }
