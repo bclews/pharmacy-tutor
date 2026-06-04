@@ -14,7 +14,7 @@ Here are two versions of your elevator pitch—one for the **Clinical Educator**
 > **We solve that with AI.**
 > Our platform is an **AI-powered patient simulator** that provides students with infinite, realistic counselling role-plays—all compliant with the Pharmacy Board of Australia guidelines. Students get instant, objective, and structured feedback on history taking, clinical accuracy, and patient communication.
 > We don't replace your staff; we let them focus on the complex, critical cases. We ensure every student is safer and more confident before they step into a real pharmacy.
-> I'd love to show you how our pilot program helped students improve their clinical decision-making by 25%. Can I schedule a 15-minute demo next week?"
+> I'd love to show you the kinds of outcomes a pilot could measure, such as improvement in clinical decision-making. Can I schedule a 15-minute demo next week?"
 
 ---
 
@@ -26,7 +26,7 @@ Here are two versions of your elevator pitch—one for the **Clinical Educator**
 > **We offer a solution that scales practice infinitely.**
 > Our AI tutor provides a virtual, Australian patient for every student, 24/7. It standardizes the assessment process, freeing up your clinical staff from tedious basic assessments. This dramatically reduces the labor cost of running practicals.
 > We offer a full site license that is cheaper than the hourly rate of one tutor.
-> If you're looking for a proven way to reduce staff time while boosting objective student performance, I have a quick deck that shows exactly how we've done it. Are you free Thursday?"
+> If you're looking for a way to reduce staff time while scaling up student practice, I have a quick deck that walks through the approach. Are you free Thursday?"
 
 ---
 
