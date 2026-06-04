@@ -4,13 +4,13 @@
 
 Pharmacy Tutor is an AI-powered patient simulator for Australian pharmacy students. It provides realistic OTC (over-the-counter) counselling role-plays with structured evaluation against Pharmacy Board of Australia (PBA) competency standards.
 
-**Status:** Active development (Step 10 complete: feedback page with evaluation display and flag submission).
+**Status:** Paused at Step 10 of 13 (feedback page complete). Built as a learning exercise; not actively developed or deployed. See the disclaimer in README.md.
 
 ## Key Architecture Decisions
 
 - **Template-based scenario system:** Fixed medical facts + constrained demographic variables + creative LLM generation for personality/backstory. Templates are the source of clinical truth — the LLM follows them, not its training data.
 - **Modality-agnostic core:** Text-first MVP. Voice (STT/TTS) added later via adapter pattern. All core services work with text regardless of input modality.
-- **Evaluation:** Checklist-based (objective, binary) for history-taking and recommendations. LLM-assessed (subjective) for communication quality. Checklist evaluation is the trusted signal; LLM communication scores are indicative only.
+- **Evaluation:** Checklist-based (objective, binary) for history-taking, counselling points, and critical failures, plus a short written summary. The checklist is the trusted signal; the summary is indicative only. (Note: a separate "communication quality" score was discussed in ideation but is not implemented — the evaluation output is the checklist plus the summary.)
 - **No RAG for MVP:** All clinical information is embedded directly in scenario templates. RAG (AMH/eTG integration) deferred until template-embedded knowledge becomes insufficient.
 
 ## Tech Stack
